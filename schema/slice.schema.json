@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/doraemonw1th1ne/KeyLoom/schema/slice.schema.json",
+  "title": "KeyLoom Time-Slice Activity Record",
+  "description": "Periodic local time-slice bucket aggregating non-zero KeyMapping activity during active gameplay.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "idx",
+    "activeSec",
+    "keys"
+  ],
+  "properties": {
+    "type": {
+      "const": "slice"
+    },
+    "idx": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "activeSec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "keys": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taps",
+          "holds",
+          "holdTicks",
+          "maxBurst10s",
+          "inGame",
+          "gui",
+          "handMods"
+        ],
+        "properties": {
+          "taps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "holds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "holdTicks": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxBurst10s": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inGame": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gui": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "handMods": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

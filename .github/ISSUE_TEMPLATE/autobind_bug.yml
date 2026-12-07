@@ -1,0 +1,41 @@
+name: "KeyLoom: AutoBind Bug Report"
+description: Report an issue with KeyLoom: AutoBind (UI, radial menu, or smart solver)
+title: "[AutoBind] "
+labels: ["mod:autobind", "bug"]
+body:
+  - type: input
+    id: mc_version
+    attributes:
+      label: Minecraft Version
+      placeholder: e.g. 1.20.1, 1.21.1
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod Loader
+      options:
+        - Fabric
+        - NeoForge
+        - Forge
+        - Quilt
+    validations:
+      required: true
+  - type: input
+    id: modpack
+    attributes:
+      label: Modpack / Loaded Mod Count
+      placeholder: e.g. Custom pack (~250 mods)
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description & Reproduction Steps
+      description: Describe the UI, radial menu, solver, or import/export issue and how to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Relevant Mods
+      description: Paste relevant latest.log excerpts or conflicting keybind mods (e.g. Controlling, Amecs).
+      render: text

@@ -1,21 +1,50 @@
-.gradle
+# --- Java / Gradle ---
+.gradle/
 **/build/
 !**/src/**/build/
-
-# Ignore Gradle GUI config
 gradle-app.setting
-
-# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
-
-# Avoid ignore Gradle wrapper properties
 !gradle-wrapper.properties
-
-# Cache of project
 .gradletasknamecache
+*.class
+hs_err_pid*
+replay_pid*
 
-# Eclipse Gradle plugin generated files
-# Eclipse Core
+# --- Minecraft Dev Run Directories ---
+mods/**/run/
+mods/**/runs/
+mods/**/.loom/
+mods/**/.architectury-transformer/
+mods/**/logs/
+
+# --- Python / uv ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+*.egg-info/
+
+# --- KeyLoom Local Raw Sampling Data ---
+# Never commit raw .jsonl session logs from players or modpacks
+analyzer-lab/data/*
+!analyzer-lab/data/.gitkeep
+!analyzer-lab/data/README.md
+*.jsonl
+!schema/examples/*.jsonl
+!analyzer-lab/tests/fixtures/*.jsonl
+
+# --- IDEs & OS ---
+.idea/
+*.iml
+.vscode/
 .project
-# JDT-specific (Eclipse Java Development Tools)
 .classpath
+.settings/
+.DS_Store
+Thumbs.db
+desktop.ini

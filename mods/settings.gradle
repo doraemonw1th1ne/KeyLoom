@@ -1,0 +1,3 @@
+rootProject.name = 'keyloom-mods'
+
+include 'shared-core', 'sampler', 'autobind'

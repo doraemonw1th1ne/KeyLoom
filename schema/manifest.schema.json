@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/doraemonw1th1ne/KeyLoom/schema/manifest.schema.json",
+  "title": "KeyLoom Session Manifest",
+  "description": "Session header and full KeyMapping snapshot recorded once when joining a Minecraft world.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "schema",
+    "sessionId",
+    "playerId",
+    "mcVersion",
+    "loader",
+    "modCount",
+    "mods",
+    "keyMappings"
+  ],
+  "properties": {
+    "type": {
+      "const": "manifest"
+    },
+    "schema": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "playerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mcVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "loader": {
+      "type": "string",
+      "enum": ["fabric", "neoforge", "forge", "quilt"]
+    },
+    "modCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mods": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "keyMappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "category",
+          "enName",
+          "defaultKey",
+          "boundKey",
+          "conflictCount",
+          "context"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string"
+          },
+          "enName": {
+            "type": "string"
+          },
+          "defaultKey": {
+            "type": "string"
+          },
+          "boundKey": {
+            "type": "string"
+          },
+          "conflictCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "context": {
+            "type": "string",
+            "enum": ["UNIVERSAL", "IN_GAME", "GUI", "UNKNOWN"]
+          }
+        }
+      }
+    }
+  }
+}

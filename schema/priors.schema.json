@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/doraemonw1th1ne/KeyLoom/schema/priors.schema.json",
+  "title": "KeyLoom Distilled Cross-Pack Priors",
+  "description": "Distilled intrinsic KeyMapping profiles and archetype co-occurrence/mutual-exclusion matrix exported by Analyzer Lab.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "generatedAt",
+    "priors",
+    "archetypeMatrix"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generatedAt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "activeHeat",
+          "burstUrgency",
+          "holdProb",
+          "guiProb",
+          "handBound",
+          "archetype"
+        ],
+        "properties": {
+          "activeHeat": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "burstUrgency": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "holdProb": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "guiProb": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "handBound": {
+            "type": "boolean"
+          },
+          "archetype": {
+            "type": "string",
+            "enum": [
+              "COMBAT_ACTIVE",
+              "BUILDING_TECH",
+              "EXPLORATION_NAV",
+              "INVENTORY_GUI",
+              "SOCIAL_COMM",
+              "SYSTEM_CONFIG",
+              "MOVEMENT_CORE",
+              "OTHER"
+            ]
+          }
+        }
+      }
+    },
+    "archetypeMatrix": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

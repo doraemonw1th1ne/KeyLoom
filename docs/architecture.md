@@ -1,0 +1,40 @@
+# KeyLoom Architecture Blueprint
+
+KeyLoom separates **data collection**, **offline knowledge distillation**, **combinatorial layout solving**, and **in-game interaction** into four cleanly decoupled layers.
+
+## 1. Local Time-Slice Sampling (`KeyLoom: Sampler`)
+
+To prevent "global average dilution" (e.g., late-game combat mods being diluted by dozens of hours of early-game building), `KeyLoom: Sampler` records **time-sliced activity buckets** rather than flat session totals:
+
+- **Duck Interface + Read-Only Mixin on `KeyMapping`**:
+  - Hooks `consumeClick()`, `isDown()` / `setDown()`, and `matches()` / `matchesMouse()` using primitive counters with zero per-tick object allocations.
+  - Never captures raw keystrokes, chat messages, or network traffic.
+- **AFK & Pause Filtering**: Accumulates active play seconds only when in-world, unpaused, and window-focused.
+- **Crash-Safe JSONL Append**: Writes one `manifest` record at world join (mod list, key mappings, default/bound keys, conflict counts, `en_us` names) followed by periodic `slice` records (every ~2 minutes of active play) containing only keys triggered at least once.
+
+## 2. Offline Analysis & Cross-Pack Transfer (`KeyLoom: Analyzer Lab`)
+
+KeyLoom intentionally **decouples profile prediction from physical key assignment**:
+- Physical key assignment depends heavily on which other mods coexist in a specific modpack and cannot transfer directly across packs.
+- Intrinsic action properties (`activeHeat`, `burstUrgency`, `holdProb`, `guiProb`, `handBound`, `archetype`) transfer reliably across modpacks.
+
+Cross-pack transfer operates in three progressive tiers:
+1. **Exact ID Priors (`known_priors.json`)**: Aggregated intrinsic profiles keyed by `(modId, translationKey)` for popular mods, using active-slice high-percentile heat (e.g., P90) and burst density (`maxBurst10s`) while protecting uncovered late-game mods (`UNCOVERED_MOD`) from false pruning.
+2. **Zero-Shot Fallback Model (`fallback_model.json`)**: Lightweight supervised ML (TF-IDF / token features + default key ergonomics + loader context) exported as compact weights for unseen mods.
+3. **Archetype Co-Occurrence & Mutual-Exclusion Matrix**: Summarizes slice co-occurrence at the functional archetype level (`COMBAT_ACTIVE`, `BUILDING_TECH`, `EXPLORATION_NAV`, `INVENTORY_GUI`, `SOCIAL_COMM`, `SYSTEM_CONFIG`, `MOVEMENT_CORE`), enabling safe context-aware sharing and radial clustering.
+
+## 3. Constraint Optimization Solver & Local Adaptation (`mods/shared-core`)
+
+Why **Traditional ML + Combinatorial Optimization + EMA Smoothing** instead of deep neural networks or reinforcement learning:
+- **Sample Size & Runtime Footprint**: Thousands of unique `KeyMapping` entries fit compact linear/tree models (< 150 KB, < 10 ms startup, zero native ML runtime dependency inside Minecraft).
+- **Hard Constraints**: Combinatorial optimization (priority greedy initialization + local search / simulated annealing) strictly respects protected keys (`WASD`, mouse buttons, user-locked keys) and keeps high-burst or hold-required actions out of incompatible radial triggers.
+- **No Destructive Exploration**: Unlike RL, offline priors + explicit diff previews never randomly scramble bindings mid-combat.
+- **Local EMA Adaptation**: As local slices accumulate in a specific modpack, final key weights blend smoothly from cross-pack priors to local observations:
+
+  `weight_final = (1 - alpha) * prior_cross_pack + alpha * observed_local`
+
+## 4. Modern Interaction Layer (`KeyLoom: AutoBind`)
+
+- **Modernized Keybind Screen**: Search, conflict/unbound filtering, category grouping, virtual keyboard heatmap, and undo/snapshot safety.
+- **Dual-Mode Radial Engine**: Supports both conflict-triggered wheels and custom grouped wheels, handling pulse (`consumeClick`), hold-to-toggle (`isDown`), and direct key-event matching (`matches`).
+- **Clean Config Portability**: Exports and imports pure JSON keybind + wheel presets with mod filtering and diff previews (including modpack default export compatibility).

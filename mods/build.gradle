@@ -1,0 +1,7 @@
+subprojects {
+    group = findProperty('mod_group') ?: 'io.github.doraemonw1th1ne.keyloom'
+
+    repositories {
+        mavenCentral()
+    }
+}

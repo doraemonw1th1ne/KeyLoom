@@ -1,0 +1,55 @@
+name: KeyLoom Sampler CI
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'sampler/v*'
+    paths:
+      - 'mods/shared-core/**'
+      - 'mods/sampler/**'
+      - 'schema/**'
+      - 'mods/build.gradle'
+      - 'mods/settings.gradle'
+      - 'mods/gradle.properties'
+      - '.github/workflows/sampler.yml'
+  pull_request:
+    paths:
+      - 'mods/shared-core/**'
+      - 'mods/sampler/**'
+      - 'schema/**'
+      - 'mods/build.gradle'
+      - 'mods/settings.gradle'
+      - 'mods/gradle.properties'
+      - '.github/workflows/sampler.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Gradle wrapper availability
+        id: gradlew
+        run: |
+          if [ -f "mods/gradlew" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Gradle wrapper not yet bootstrapped under mods/; skipping Java build on skeleton."
+          fi
+
+      - name: Set up Java 21
+        if: steps.gradlew.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Build KeyLoom Sampler
+        if: steps.gradlew.outputs.exists == 'true'
+        working-directory: mods
+        run: |
+          chmod +x gradlew
+          ./gradlew :sampler:build

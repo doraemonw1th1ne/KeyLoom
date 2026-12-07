@@ -1,0 +1,41 @@
+name: "KeyLoom: Sampler Bug Report"
+description: Report an issue with KeyLoom: Sampler (local time-slice sampling mod)
+title: "[Sampler] "
+labels: ["mod:sampler", "bug"]
+body:
+  - type: input
+    id: mc_version
+    attributes:
+      label: Minecraft Version
+      placeholder: e.g. 1.20.1, 1.21.1
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod Loader
+      options:
+        - Fabric
+        - NeoForge
+        - Forge
+        - Quilt
+    validations:
+      required: true
+  - type: input
+    id: modpack
+    attributes:
+      label: Modpack / Loaded Mod Count
+      placeholder: e.g. Custom pack (~250 mods)
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description & Reproduction Steps
+      description: Describe what happened and how to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Sample Context
+      description: Paste any relevant latest.log excerpts or Mixin conflict details (do not paste private tokens).
+      render: text

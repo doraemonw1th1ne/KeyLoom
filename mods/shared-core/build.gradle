@@ -1,0 +1,11 @@
+plugins {
+    id 'java-library'
+}
+
+version = findProperty('sampler_version') ?: '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of((findProperty('java_version') ?: '21') as int)
+    }
+}
