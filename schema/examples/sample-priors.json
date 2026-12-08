@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-08T00:10:00Z",
+  "priors": {
+    "key.tacz.reload.desc": {
+      "ownerModId": "tacz",
+      "sampleSessions": 42,
+      "activeHeat": 0.92,
+      "burstUrgency": 0.96,
+      "holdProb": 0.05,
+      "guiProb": 0.0,
+      "handBound": true,
+      "archetype": "COMBAT_ACTIVE"
+    },
+    "gui.xaero_enlarge_map": {
+      "ownerModId": "xaerominimap",
+      "sampleSessions": 58,
+      "activeHeat": 0.64,
+      "burstUrgency": 0.22,
+      "holdProb": 0.78,
+      "guiProb": 0.02,
+      "handBound": false,
+      "archetype": "EXPLORATION_NAV"
+    }
+  },
+  "archetypeMatrix": {
+    "COMBAT_ACTIVE": {
+      "COMBAT_ACTIVE": 1.0,
+      "BUILDING_TECH": -0.72,
+      "EXPLORATION_NAV": 0.18
+    },
+    "BUILDING_TECH": {
+      "COMBAT_ACTIVE": -0.72,
+      "BUILDING_TECH": 1.0,
+      "EXPLORATION_NAV": 0.25
+    },
+    "EXPLORATION_NAV": {
+      "COMBAT_ACTIVE": 0.18,
+      "BUILDING_TECH": 0.25,
+      "EXPLORATION_NAV": 1.0
+    }
+  }
+}

@@ -2,16 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/doraemonw1th1ne/KeyLoom/schema/manifest.schema.json",
   "title": "KeyLoom Session Manifest",
-  "description": "Session header and full KeyMapping snapshot recorded once when joining a Minecraft world.",
+  "description": "Session metadata, resolved mod version map, and full KeyMapping state snapshot recorded once upon world join.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "type",
     "schema",
+    "samplerVersion",
     "sessionId",
     "playerId",
+    "startedAt",
     "mcVersion",
     "loader",
+    "loaderVersion",
     "modCount",
     "mods",
     "keyMappings"
@@ -24,6 +27,10 @@
       "type": "integer",
       "minimum": 1
     },
+    "samplerVersion": {
+      "type": "string",
+      "minLength": 1
+    },
     "sessionId": {
       "type": "string",
       "minLength": 1
@@ -31,6 +38,10 @@
     "playerId": {
       "type": "string",
       "minLength": 1
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
     },
     "mcVersion": {
       "type": "string",
@@ -40,15 +51,22 @@
       "type": "string",
       "enum": ["fabric", "neoforge", "forge", "quilt"]
     },
+    "loaderVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "packHint": {
+      "type": ["string", "null"]
+    },
     "modCount": {
       "type": "integer",
       "minimum": 0
     },
     "mods": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
+      "type": "object",
+      "description": "Mapping from resolved modId to resolved runtime version string obtained from the mod loader registry.",
+      "additionalProperties": {
+        "type": "string"
       }
     },
     "keyMappings": {
@@ -59,11 +77,16 @@
         "required": [
           "id",
           "category",
+          "enCategory",
           "enName",
+          "ownerModId",
           "defaultKey",
+          "defaultModifier",
           "boundKey",
+          "boundModifier",
           "conflictCount",
-          "context"
+          "context",
+          "rawContext"
         ],
         "properties": {
           "id": {
@@ -73,14 +96,29 @@
           "category": {
             "type": "string"
           },
+          "enCategory": {
+            "type": ["string", "null"]
+          },
           "enName": {
-            "type": "string"
+            "type": ["string", "null"],
+            "description": "Resolved en_us display string; null when absent from all loaded language resources."
+          },
+          "ownerModId": {
+            "type": ["string", "null"]
           },
           "defaultKey": {
             "type": "string"
           },
+          "defaultModifier": {
+            "type": "string",
+            "enum": ["NONE", "SHIFT", "CONTROL", "ALT"]
+          },
           "boundKey": {
             "type": "string"
+          },
+          "boundModifier": {
+            "type": "string",
+            "enum": ["NONE", "SHIFT", "CONTROL", "ALT"]
           },
           "conflictCount": {
             "type": "integer",
@@ -88,7 +126,12 @@
           },
           "context": {
             "type": "string",
-            "enum": ["UNIVERSAL", "IN_GAME", "GUI", "UNKNOWN"]
+            "enum": ["UNIVERSAL", "IN_GAME", "GUI", "CUSTOM", "UNKNOWN"]
+          },
+          "rawContext": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "description": "Deterministic IKeyConflictContext identifier (FQN#ENUM_NAME for enums, Class.getName() for non-enum/anonymous classes; never empty getSimpleName() or unstable Object.toString() hash), or null."
           }
         }
       }

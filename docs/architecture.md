@@ -9,8 +9,11 @@ To prevent "global average dilution" (e.g., late-game combat mods being diluted 
 - **Duck Interface + Read-Only Mixin on `KeyMapping`**:
   - Hooks `consumeClick()`, `isDown()` / `setDown()`, and `matches()` / `matchesMouse()` using primitive counters with zero per-tick object allocations.
   - Never captures raw keystrokes, chat messages, or network traffic.
-- **AFK & Pause Filtering**: Accumulates active play seconds only when in-world, unpaused, and window-focused.
-- **Crash-Safe JSONL Append**: Writes one `manifest` record at world join (mod list, key mappings, default/bound keys, conflict counts, `en_us` names) followed by periodic `slice` records (every ~2 minutes of active play) containing only keys triggered at least once.
+- **AFK & Pause Filtering**: Tracks both active play duration (`activeSec`, incremented only when in-world, unpaused, and window-focused) and wall-clock interval (`wallSec`, `endedAt`) to quantify pause/window-switch ratios.
+- **Crash-Safe JSONL Append**:
+  - Emits one `manifest` record at world join containing resolved `mods` versions from the loader runtime registry (`ModList`), `KeyMapping` bindings with `KeyModifier` tuples (`defaultModifier`/`boundModifier`), normalized `context` + deterministic `rawContext` (`FQN#ENUM_NAME` for enums, `Class.getName()` for non-enum/anonymous classes, never `getSimpleName()` or `Object.toString()`) for custom `IKeyConflictContext` implementations, nullable `enName`/`enCategory`/`ownerModId`, and `conflictCount`.
+  - Appends periodic `slice` records (every ~2 minutes of active play) containing only keys triggered at least once.
+  - Emits incremental `rebind` diff records (`afterSliceIdx`, `changes[]`) by diffing state at underlying commit hooks (`KeyMapping.resetMapping()` / `Options.save()`) rather than only `KeyBindsScreen.onClose()`, ensuring coverage across third-party keybind UIs such as `Visual Keybinder` and `Controlling`.
 
 ## 2. Offline Analysis & Cross-Pack Transfer (`KeyLoom: Analyzer Lab`)
 
@@ -19,8 +22,8 @@ KeyLoom intentionally **decouples profile prediction from physical key assignmen
 - Intrinsic action properties (`activeHeat`, `burstUrgency`, `holdProb`, `guiProb`, `handBound`, `archetype`) transfer reliably across modpacks.
 
 Cross-pack transfer operates in three progressive tiers:
-1. **Exact ID Priors (`known_priors.json`)**: Aggregated intrinsic profiles keyed by `(modId, translationKey)` for popular mods, using active-slice high-percentile heat (e.g., P90) and burst density (`maxBurst10s`) while protecting uncovered late-game mods (`UNCOVERED_MOD`) from false pruning.
-2. **Zero-Shot Fallback Model (`fallback_model.json`)**: Lightweight supervised ML (TF-IDF / token features + default key ergonomics + loader context) exported as compact weights for unseen mods.
+1. **Exact ID Priors (`known_priors.json`)**: Aggregated intrinsic profiles keyed directly by canonical `KeyMapping` translation key (`id`, rather than `modId:id` concatenation since translation keys frequently omit `modId` prefixes), using `ownerModId` verification during offline aggregation to disambiguate namespace-less keys (e.g., `key.special_ability`) across unrelated mods, active-slice high-percentile heat (e.g., P90), and burst density (`maxBurst10s`) while protecting uncovered late-game mods (`UNCOVERED_MOD`) from false pruning.
+2. **Zero-Shot Fallback Model (`fallback_model.json`)**: Lightweight supervised ML (TF-IDF / token features + default key ergonomics + loader context) exported as compact weights for unseen mods or keys lacking `en_us` localization.
 3. **Archetype Co-Occurrence & Mutual-Exclusion Matrix**: Summarizes slice co-occurrence at the functional archetype level (`COMBAT_ACTIVE`, `BUILDING_TECH`, `EXPLORATION_NAV`, `INVENTORY_GUI`, `SOCIAL_COMM`, `SYSTEM_CONFIG`, `MOVEMENT_CORE`), enabling safe context-aware sharing and radial clustering.
 
 ## 3. Constraint Optimization Solver & Local Adaptation (`mods/shared-core`)

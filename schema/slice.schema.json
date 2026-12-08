@@ -9,6 +9,8 @@
     "type",
     "idx",
     "activeSec",
+    "wallSec",
+    "endedAt",
     "keys"
   ],
   "properties": {
@@ -22,6 +24,14 @@
     "activeSec": {
       "type": "number",
       "minimum": 0
+    },
+    "wallSec": {
+      "type": "number",
+      "minimum": 0
+    },
+    "endedAt": {
+      "type": "string",
+      "format": "date-time"
     },
     "keys": {
       "type": "object",

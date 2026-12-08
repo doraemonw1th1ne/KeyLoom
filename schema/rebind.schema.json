@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/doraemonw1th1ne/KeyLoom/schema/rebind.schema.json",
+  "title": "KeyLoom Mid-Session Rebind Diff",
+  "description": "Incremental delta record emitted when keybind assignments or conflict counts change during an active session.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "afterSliceIdx",
+    "recordedAt",
+    "changes"
+  ],
+  "properties": {
+    "type": {
+      "const": "rebind"
+    },
+    "afterSliceIdx": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "boundKey",
+          "boundModifier",
+          "conflictCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "boundKey": {
+            "type": "string"
+          },
+          "boundModifier": {
+            "type": "string",
+            "enum": ["NONE", "SHIFT", "CONTROL", "ALT"]
+          },
+          "conflictCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}
