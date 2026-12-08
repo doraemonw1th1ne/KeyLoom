@@ -114,6 +114,10 @@ KEYBIND_TOOL_KEYWORDS = (
     "amecs",
     "nmuk",
     "malilib",
+    "litematica",
+    "tweakeroo",
+    "minihud",
+    "itemscroller",
     "imblocker",
     "pingwheel",
     "nowheel",
@@ -135,6 +139,24 @@ KEY_OVERRIDE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 KEY_LINE_RE = re.compile(r"^key_(.*?):((?:key|scancode)\.[^:]+)(?::(.*))?$")
+MC_VERSION_RE = re.compile(r"^(\d+)\.(\d+)(?:\.(\d+))?")
+
+
+def parse_mc_version(version: str) -> tuple[int, int, int] | None:
+    """Parse release-like Minecraft version strings (e.g. 1.16.5, 26.3, 26.4-pre-3) into a 3-tuple."""
+    m = MC_VERSION_RE.match(version.strip())
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0))
+
+
+def is_mc_version_at_least(version: str, min_version: str) -> bool:
+    """Return True if version parses and is >= min_version; snapshots return False."""
+    parsed = parse_mc_version(version)
+    min_parsed = parse_mc_version(min_version)
+    if parsed is None or min_parsed is None:
+        return False
+    return parsed >= min_parsed
 
 
 def _find_curl() -> str | None:
@@ -353,26 +375,52 @@ class RemoteRangeFile:
         return chunk
 
 
-def search_neoforge_modpacks(limit: int = 100, cache_dir: Path | None = None) -> list[dict[str, Any]]:
-    """Query Modrinth API v2 for the top downloaded NeoForge modpacks."""
+def search_modpacks(
+    loader: str = "neoforge",
+    limit: int = 100,
+    min_mc_version: str | None = None,
+    mc_version: str | None = None,
+    cache_dir: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Query Modrinth API v2 for top downloaded modpacks matching loader and version filters."""
     if cache_dir is not None:
-        cache_file = cache_dir / f"search_top{limit}.json"
+        if mc_version:
+            cache_name = f"search_{loader}_mc{mc_version}_top{limit}.json"
+        elif min_mc_version:
+            cache_name = f"search_{loader}_min{min_mc_version}_top{limit}.json"
+        else:
+            cache_name = f"search_top{limit}.json" if loader == "neoforge" else f"search_{loader}_top{limit}.json"
+        cache_file = cache_dir / cache_name
         if cache_file.is_file():
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
             if isinstance(cached, list) and len(cached) >= limit:
                 return cached[:limit]
+    else:
+        cache_name = ""
 
-    facets = urllib.parse.quote(json.dumps([["project_type:modpack"], ["categories:neoforge"]]))
+    facet_list: list[list[str]] = [["project_type:modpack"], [f"categories:{loader}"]]
+    if mc_version:
+        facet_list.append([f"versions:{mc_version}"])
+    facets = urllib.parse.quote(json.dumps(facet_list))
+
     hits: list[dict[str, Any]] = []
     offset = 0
     while len(hits) < limit:
-        batch = min(100, limit - len(hits))
+        batch = 100 if min_mc_version else min(100, limit - len(hits))
         url = f"{MODRINTH_API}/search?facets={facets}&index=downloads&limit={batch}&offset={offset}"
         data = http_get_json(url)
         page_hits = data.get("hits", [])
         if not page_hits:
             break
-        hits.extend(page_hits)
+        for hit in page_hits:
+            if min_mc_version and not any(
+                is_mc_version_at_least(str(v), min_mc_version)
+                for v in hit.get("versions", [])
+            ):
+                continue
+            hits.append(hit)
+            if len(hits) >= limit:
+                break
         offset += len(page_hits)
         if len(page_hits) < batch:
             break
@@ -381,11 +429,16 @@ def search_neoforge_modpacks(limit: int = 100, cache_dir: Path | None = None) ->
     hits = hits[:limit]
     if cache_dir is not None:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        (cache_dir / f"search_top{limit}.json").write_text(
+        (cache_dir / cache_name).write_text(
             json.dumps(hits, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
     return hits
+
+
+def search_neoforge_modpacks(limit: int = 100, cache_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Backward-compatible wrapper querying top NeoForge modpacks."""
+    return search_modpacks(loader="neoforge", limit=limit, cache_dir=cache_dir)
 
 
 def _select_mrpack_file(files: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -398,20 +451,29 @@ def _select_mrpack_file(files: list[dict[str, Any]]) -> dict[str, Any] | None:
     return mrpacks[0]
 
 
-def fetch_latest_neoforge_version(project_id: str, cache_dir: Path) -> dict[str, Any] | None:
-    """Return newest NeoForge version metadata containing a .mrpack file, using disk cache."""
+def fetch_latest_loader_version(
+    project_id: str,
+    loader: str,
+    cache_dir: Path,
+    min_mc_version: str | None = None,
+    mc_version: str | None = None,
+) -> dict[str, Any] | None:
+    """Return newest loader version metadata containing a .mrpack file, using disk cache."""
     versions_dir = cache_dir / "versions"
     versions_dir.mkdir(parents=True, exist_ok=True)
-    cache_file = versions_dir / f"{project_id}.json"
+    cache_file = versions_dir / (f"{project_id}_{mc_version}.json" if mc_version else f"{project_id}.json")
 
     if cache_file.is_file():
         versions = json.loads(cache_file.read_text(encoding="utf-8"))
     else:
-        loaders = urllib.parse.quote(json.dumps(["neoforge"]))
+        loaders = urllib.parse.quote(json.dumps([loader]))
         url = f"{MODRINTH_API}/project/{project_id}/version?loaders={loaders}"
+        if mc_version:
+            gv_param = urllib.parse.quote(json.dumps([mc_version]))
+            url += f"&game_versions={gv_param}"
         versions = http_get_json(url)
         cache_file.write_text(json.dumps(versions, ensure_ascii=False), encoding="utf-8")
-        time.sleep(0.15)
+        time.sleep(0.12)
 
     if not isinstance(versions, list):
         return None
@@ -422,6 +484,11 @@ def fetch_latest_neoforge_version(project_id: str, cache_dir: Path) -> dict[str,
         reverse=True,
     )
     for ver in sorted_versions:
+        gvs = [str(gv) for gv in ver.get("game_versions", [])]
+        if mc_version and mc_version not in gvs:
+            continue
+        if min_mc_version and not any(is_mc_version_at_least(gv, min_mc_version) for gv in gvs):
+            continue
         mrpack_file = _select_mrpack_file(ver.get("files", []))
         if mrpack_file is not None:
             return {
@@ -435,6 +502,11 @@ def fetch_latest_neoforge_version(project_id: str, cache_dir: Path) -> dict[str,
     return None
 
 
+def fetch_latest_neoforge_version(project_id: str, cache_dir: Path) -> dict[str, Any] | None:
+    """Backward-compatible wrapper fetching newest NeoForge version."""
+    return fetch_latest_loader_version(project_id, loader="neoforge", cache_dir=cache_dir)
+
+
 def _classify_override_file(zip_entry_name: str) -> str | None:
     for kind, pattern in KEY_OVERRIDE_PATTERNS:
         if pattern.match(zip_entry_name):
@@ -442,11 +514,18 @@ def _classify_override_file(zip_entry_name: str) -> str | None:
     return None
 
 
-def _parse_key_override_text(text: str, source_file: str) -> tuple[dict[str, dict[str, Any]], list[str]]:
+def _parse_key_override_text(
+    text: str,
+    source_file: str,
+) -> tuple[dict[str, dict[str, Any]], list[str], list[str]]:
     entries: dict[str, dict[str, Any]] = {}
     unparsed: list[str] = []
+    extra_modifier_lines: list[str] = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
+        if line.startswith(("key_modifiers_", "amecs", "nmuk")):
+            extra_modifier_lines.append(line)
+            continue
         if not line.startswith("key_"):
             continue
         m = KEY_LINE_RE.match(line)
@@ -461,19 +540,23 @@ def _parse_key_override_text(text: str, source_file: str) -> tuple[dict[str, dic
             "boundModifier": modifier,
             "sourceFile": source_file,
         }
-    return entries, unparsed
+    return entries, unparsed, extra_modifier_lines
 
 
 def inspect_mrpack_zip(zf: zipfile.ZipFile) -> dict[str, Any]:
     """Inspect an open .mrpack ZipFile for index metadata, keybind overrides, and configs."""
     mc_version: str | None = None
     neoforge_version: str | None = None
+    forge_version: str | None = None
+    fabric_version: str | None = None
+    loader_dependencies: dict[str, str] = {}
     mod_file_count = 0
     override_mechanisms: set[str] = set()
     key_override_files: list[str] = []
     keybind_tools: set[str] = set()
     merged_entries: dict[str, dict[str, Any]] = {}
     unparsed_lines: list[str] = []
+    extra_modifier_lines: list[str] = []
 
     names = zf.namelist()
     if "modrinth.index.json" in names:
@@ -481,6 +564,9 @@ def inspect_mrpack_zip(zf: zipfile.ZipFile) -> dict[str, Any]:
         deps = idx.get("dependencies", {}) or {}
         mc_version = deps.get("minecraft")
         neoforge_version = deps.get("neoforge")
+        forge_version = deps.get("forge")
+        fabric_version = deps.get("fabric-loader")
+        loader_dependencies = {str(k): str(v) for k, v in deps.items() if k != "minecraft"}
         mod_file_count = sum(
             1 for f in idx.get("files", []) if str(f.get("path", "")).startswith("mods/")
         )
@@ -502,9 +588,10 @@ def inspect_mrpack_zip(zf: zipfile.ZipFile) -> dict[str, Any]:
         override_mechanisms.add(kind)
         key_override_files.append(zip_name)
         text = zf.read(zip_name).decode("utf-8", errors="replace")
-        parsed, bad = _parse_key_override_text(text, zip_name)
+        parsed, bad, extra = _parse_key_override_text(text, zip_name)
         merged_entries.update(parsed)
         unparsed_lines.extend(bad)
+        extra_modifier_lines.extend(extra)
 
     modifier_counts: Counter[str] = Counter()
     pair_counts: Counter[tuple[str, str]] = Counter()
@@ -520,6 +607,9 @@ def inspect_mrpack_zip(zf: zipfile.ZipFile) -> dict[str, Any]:
     return {
         "mc_version": mc_version,
         "neoforge_version": neoforge_version,
+        "forge_version": forge_version,
+        "fabric_version": fabric_version,
+        "loader_dependencies": loader_dependencies,
         "mod_file_count": mod_file_count,
         "override_mechanisms": sorted(override_mechanisms),
         "key_override_files": key_override_files,
@@ -530,6 +620,7 @@ def inspect_mrpack_zip(zf: zipfile.ZipFile) -> dict[str, Any]:
         "modifier_counts": dict(modifier_counts),
         "conflict_pairs_count": conflict_pairs_count,
         "unparsed_lines": unparsed_lines,
+        "extra_modifier_lines": extra_modifier_lines,
         "entries": merged_entries,
     }
 
@@ -666,10 +757,15 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
     residual_conflicts: Counter[tuple[str, str]] = Counter()
     f3_debug_entries_excluded = 0
     non_key_prefix: Counter[str] = Counter()
+    colon_in_key_ids = 0
     scancode_count = 0
+    scancode_samples: list[dict[str, str]] = []
     mouse_count = 0
     unexpected_modifiers: Counter[str] = Counter()
+    unexpected_modifier_samples: list[dict[str, str]] = []
     unparsed_samples: list[str] = []
+    extra_modifier_samples: list[str] = []
+    extra_modifier_line_count = 0
 
     for pack in packs:
         status = pack.get("status", "unknown")
@@ -696,6 +792,11 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
             packs_with_overrides += 1
 
         unparsed_samples.extend(pack.get("unparsed_lines", []))
+        extra_lines = pack.get("extra_modifier_lines", [])
+        extra_modifier_line_count += len(extra_lines)
+        for ex in extra_lines:
+            if len(extra_modifier_samples) < 15:
+                extra_modifier_samples.append(ex)
 
         pack_pairs: defaultdict[tuple[str, str], list[str]] = defaultdict(list)
         for kid, info in entries.items():
@@ -708,10 +809,18 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
 
             if bmod not in ("NONE", "SHIFT", "CONTROL", "ALT"):
                 unexpected_modifiers[bmod] += 1
+                if len(unexpected_modifier_samples) < 10:
+                    unexpected_modifier_samples.append(
+                        {"id": kid, "boundKey": bkey, "boundModifier": bmod}
+                    )
+            if ":" in kid:
+                colon_in_key_ids += 1
             if not kid.startswith("key."):
                 non_key_prefix[kid.split(".")[0]] += 1
             if bkey.startswith("scancode."):
                 scancode_count += 1
+                if len(scancode_samples) < 10:
+                    scancode_samples.append({"id": kid, "boundKey": bkey, "boundModifier": bmod})
             if bkey.startswith("key.mouse."):
                 mouse_count += 1
 
@@ -778,11 +887,16 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
         "key_id_format_stats": {
             "non_key_prefix_entries": sum(non_key_prefix.values()),
             "top_non_key_prefixes": dict(non_key_prefix.most_common(15)),
+            "colon_in_key_ids": colon_in_key_ids,
             "scancode_entries": scancode_count,
+            "scancode_samples": scancode_samples,
             "mouse_entries": mouse_count,
             "unparsed_line_count": len(unparsed_samples),
             "unparsed_samples": unparsed_samples[:10],
+            "extra_modifier_line_count": extra_modifier_line_count,
+            "extra_modifier_samples": extra_modifier_samples,
             "unexpected_modifiers": dict(unexpected_modifiers),
+            "unexpected_modifier_samples": unexpected_modifier_samples,
         },
     }
 
@@ -804,6 +918,9 @@ def _process_single_hit(
     hit: dict[str, Any],
     cache_dir: Path,
     max_size_bytes: int,
+    loader: str = "neoforge",
+    min_mc_version: str | None = None,
+    mc_version: str | None = None,
 ) -> dict[str, Any]:
     project_id = hit["project_id"]
     slug = hit["slug"]
@@ -815,9 +932,15 @@ def _process_single_hit(
         "downloads": hit.get("downloads", 0),
     }
     try:
-        ver_info = fetch_latest_neoforge_version(project_id, cache_dir)
+        ver_info = fetch_latest_loader_version(
+            project_id,
+            loader=loader,
+            cache_dir=cache_dir,
+            min_mc_version=min_mc_version,
+            mc_version=mc_version,
+        )
         if ver_info is None:
-            return {**base_info, "status": "no_neoforge_mrpack"}
+            return {**base_info, "status": f"no_{loader}_mrpack"}
 
         base_info.update(
             {
@@ -900,23 +1023,41 @@ def _print_summary(report: dict[str, Any]) -> None:
             )
 
 
-def fetch_and_analyze_neoforge(
+def fetch_and_analyze_modpacks(
+    loader: str = "neoforge",
     limit: int = 100,
+    min_mc_version: str | None = None,
+    mc_version: str | None = None,
     max_size_mb: int = 50,
     cache_dir: Path = Path("analyzer-lab/data/modrinth_neoforge"),
     cutoffs: tuple[int, ...] = (50, 100),
-    max_workers: int = 4,
+    max_workers: int = 8,
 ) -> dict[str, Any]:
-    """Fetch top NeoForge modpacks from Modrinth, inspect .mrpack archives, and export summary."""
+    """Fetch top modpacks for a loader from Modrinth, inspect .mrpack archives, and export summary."""
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
-    hits = search_neoforge_modpacks(limit=limit, cache_dir=cache_dir)
+    hits = search_modpacks(
+        loader=loader,
+        limit=limit,
+        min_mc_version=min_mc_version,
+        mc_version=mc_version,
+        cache_dir=cache_dir,
+    )
     max_size_bytes = max_size_mb * 1024 * 1024
 
     results_by_rank: dict[int, dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         futures = {
-            pool.submit(_process_single_hit, idx + 1, hit, cache_dir, max_size_bytes): idx + 1
+            pool.submit(
+                _process_single_hit,
+                idx + 1,
+                hit,
+                cache_dir,
+                max_size_bytes,
+                loader,
+                min_mc_version,
+                mc_version,
+            ): idx + 1
             for idx, hit in enumerate(hits)
         }
         for fut in as_completed(futures):
@@ -937,3 +1078,137 @@ def fetch_and_analyze_neoforge(
     )
     _print_summary(summary)
     return output
+
+
+def _compute_marginal_curve(pack_results: list[dict[str, Any]], cache_dir: Path, step: int = 50) -> list[dict[str, Any]]:
+    """Compute cumulative unique key discovery curve every `step` ranks."""
+    seen: set[str] = set()
+    curve: list[dict[str, Any]] = []
+    insp_dir = cache_dir / "inspections"
+    for idx, pack in enumerate(pack_results, 1):
+        if pack.get("status") == "analyzed":
+            entries = pack.get("entries")
+            if entries is None:
+                insp_path = insp_dir / f"{pack['slug']}_{pack['version_id']}.json"
+                if insp_path.is_file():
+                    entries = json.loads(insp_path.read_text(encoding="utf-8")).get("entries", {})
+            if entries:
+                seen.update(entries.keys())
+        if idx % step == 0 or idx == len(pack_results):
+            curve.append(
+                {
+                    "rank": idx,
+                    "downloads": pack.get("downloads", 0),
+                    "cumulative_unique_keys": len(seen),
+                }
+            )
+    return curve
+
+
+def _collect_stratum_keys(pack_results: list[dict[str, Any]], cache_dir: Path) -> set[str]:
+    keys: set[str] = set()
+    insp_dir = cache_dir / "inspections"
+    for pack in pack_results:
+        if pack.get("status") != "analyzed":
+            continue
+        insp_path = insp_dir / f"{pack['slug']}_{pack['version_id']}.json"
+        if insp_path.is_file():
+            entries = json.loads(insp_path.read_text(encoding="utf-8")).get("entries", {})
+            keys.update(entries.keys())
+    return keys
+
+
+def run_stratified_audit(
+    strata: list[tuple[str, str, int, tuple[int, ...]]],
+    base_cache_dir: Path = Path("analyzer-lab/data/modrinth_strata"),
+    max_size_mb: int = 2,
+    max_workers: int = 8,
+) -> dict[str, Any]:
+    """Run multi-stratum (loader, mc_version, limit) audits and compute cross-stratum overlap."""
+    base_cache_dir = Path(base_cache_dir)
+    base_cache_dir.mkdir(parents=True, exist_ok=True)
+    strata_reports: dict[str, Any] = {}
+    stratum_key_sets: dict[str, set[str]] = {}
+
+    for loader, mc_version, limit, cutoffs in strata:
+        label = f"{loader}_{mc_version}"
+        stratum_dir = base_cache_dir / label
+        print(f"\n==================== STRATUM {label} (limit={limit}) ====================")
+        res = fetch_and_analyze_modpacks(
+            loader=loader,
+            limit=limit,
+            mc_version=mc_version,
+            max_size_mb=max_size_mb,
+            cache_dir=stratum_dir,
+            cutoffs=cutoffs,
+            max_workers=max_workers,
+        )
+        # Retry once if transient network errors occurred (non-corrupt ZIP)
+        transient_errors = [
+            p for p in res["packs"]
+            if p.get("status") == "error"
+            and "zip bomb" not in str(p.get("error", "")).lower()
+            and "badzipfile" not in str(p.get("error", "")).lower()
+        ]
+        if transient_errors:
+            print(f"Retrying {len(transient_errors)} transient errors in {label}...")
+            res = fetch_and_analyze_modpacks(
+                loader=loader,
+                limit=limit,
+                mc_version=mc_version,
+                max_size_mb=max_size_mb,
+                cache_dir=stratum_dir,
+                cutoffs=cutoffs,
+                max_workers=max_workers,
+            )
+
+        curve = _compute_marginal_curve(res["packs"], stratum_dir, step=50)
+        stratum_key_sets[label] = _collect_stratum_keys(res["packs"], stratum_dir)
+        strata_reports[label] = {
+            "loader": loader,
+            "mc_version": mc_version,
+            "limit": limit,
+            "cutoffs": res["cutoffs"],
+            "marginal_discovery_curve": curve,
+            "unique_keys_count": len(stratum_key_sets[label]),
+        }
+
+    overlap_matrix: dict[str, dict[str, Any]] = {}
+    for src_label, src_keys in stratum_key_sets.items():
+        row: dict[str, Any] = {}
+        for dst_label, dst_keys in stratum_key_sets.items():
+            shared = len(src_keys & dst_keys)
+            row[dst_label] = {
+                "shared": shared,
+                "pct_of_row": round(shared / len(src_keys), 4) if src_keys else 0.0,
+            }
+        overlap_matrix[src_label] = row
+
+    combined = {
+        "strata": strata_reports,
+        "cross_stratum_overlap": overlap_matrix,
+    }
+    (base_cache_dir / "combined_summary.json").write_text(
+        json.dumps(combined, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return combined
+
+
+def fetch_and_analyze_neoforge(
+    limit: int = 100,
+    max_size_mb: int = 50,
+    cache_dir: Path = Path("analyzer-lab/data/modrinth_neoforge"),
+    cutoffs: tuple[int, ...] = (50, 100),
+    max_workers: int = 4,
+) -> dict[str, Any]:
+    """Backward-compatible wrapper for NeoForge modpack audits."""
+    return fetch_and_analyze_modpacks(
+        loader="neoforge",
+        limit=limit,
+        min_mc_version=None,
+        max_size_mb=max_size_mb,
+        cache_dir=cache_dir,
+        cutoffs=cutoffs,
+        max_workers=max_workers,
+    )

@@ -48,10 +48,10 @@ KeyLoom/
 
 - [架构设计](docs/zh/architecture.md) — 四层解耦架构、跨整合包迁移层级与组合优化求解器设计。
 - [共享 Schema 契约](schema/README.md) — V1 规范化 JSON Schema 定义（`manifest`、`slice`、`rebind`、`priors`）。
-- [NeoForge 整合包键位静态审计报告（2026-12）](docs/zh/empirical-keybind-audit.md) — 针对 Modrinth NeoForge Top 100 `.mrpack` 归档及两份 `1.21.1` NeoForge 本地整合包的实测审计：
-  - **Top 100 100% 覆盖**（`79` 份本地缓存 + `21` 份 HTTP Range 远程分片解析）：`57.0%` 的整合包携带键位预设文件，共采集 `1,415` 个唯一键位 ID、`6,856` 条映射记录，跨 `options.txt` / `defaultoptions` / `yosbr` 解析错误数为 `0`。
+- [多加载器整合包键位静态审计报告（2026-12）](docs/zh/empirical-keybind-audit.md) — 针对 Modrinth NeoForge Top 100、七层跨加载器/跨版本 Modrinth 分层语料库（`Forge`、`NeoForge`、`Fabric` on `1.16.5`–`1.21.1`，完成解析 `1,308` 份整合包）及两份 `1.21.1` NeoForge 本地实例的实测审计：
+  - **七层跨加载器全量检验（`1,308 / 1,310` 包完成解析）**：`670` 个整合包（`51.2%`）携带键位预设，共采集 `71,545` 条绑定记录与 `3,940` 个全局唯一键位 ID，对 [`manifest.schema.json`](schema/manifest.schema.json) 的 Schema 校验失败数为 `0`。其中 `Fabric` 预设率达 `63.0%`–`66.0%`（`YOSBR`），但原版修饰键条目仅 `0.12%`（`MaLiLib` 占 `15.5%`–`18.0%`），对比 `Forge`/`NeoForge` 的 `4.20%`–`5.53%`。
   - **高共识解绑、残留冲突与低竞争供给**：`key.entityculling.toggle`（`38/38` 未绑定）与 `iris.keybind.wireframe`（`35/35` 未绑定）呈现高度解绑共识，而排除 `288` 条 F3 `key.debug.*` 组合键后，预设内依然在 `key.mouse.middle`（`32` 包）、`key.keyboard.r`（`29` 包）与 `key.keyboard.c`（`27` 包）存在高频残留冲突；同时 `grave.accent`（`15` 条 Mod 记录）与 `/`（`0` 条）竞争极低。
-  - **57.3% 跨包键位重合度**：两份本地 `1.21.1` NeoForge 整合包（分别含 `347` 与 `445` 个键位）共享 `255` 个完全相同的 `KeyMapping` ID，同时实测检出匿名内部类 `IKeyConflictContext`、大量 `Jar-in-Jar` 子模块及缺失 `en_us.json` 译文等边界条件，直接定稿了 V1 Schema 设计。
+  - **跨包与跨分层重合度验证**：两份本地 `1.21.1` NeoForge 实例共享 `255` 个 `KeyMapping` ID（`57.3%`）；历史 Forge `1.16.5`–`1.19.2` 与 `forge_1.20.1` 重合度达 `75.7%`–`90.0%`，`fabric_1.20.1`/`1.21.1` 与 `forge_1.20.1`/`neoforge_1.21.1` 亦保留 `56.5%`–`69.6%` 重合，同时明确划定 `MaLiLib`、`Amecs` 与 `NMUK` 等外挂键位系统属于 V1 Schema 之外的 V0.2 扩展边界。
 
 ## 发版 Tag 约定
 

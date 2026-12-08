@@ -13,6 +13,8 @@ from keyloom_lab.corpus.modrinth import (
     aggregate_corpus,
     inspect_mrpack,
     inspect_mrpack_zip,
+    is_mc_version_at_least,
+    parse_mc_version,
 )
 
 
@@ -229,6 +231,78 @@ class ModrinthCorpusTests(unittest.TestCase):
             self.assertEqual(pstats["low_contention_supply_keys"][0]["mod_entries"], 0)
             self.assertNotIn("key.keyboard.r", supply_keys)
             self.assertNotIn("key.keyboard.a", supply_keys)
+
+    def test_mc_version_filtering_and_forge_format_anomaly_tracking(self) -> None:
+        self.assertEqual(parse_mc_version("1.16.5"), (1, 16, 5))
+        self.assertEqual(parse_mc_version("26.4-pre-3"), (26, 4, 0))
+        self.assertIsNone(parse_mc_version("24w14a"))
+
+        self.assertFalse(is_mc_version_at_least("1.12.2", "1.16.5"))
+        self.assertFalse(is_mc_version_at_least("1.16.4", "1.16.5"))
+        self.assertTrue(is_mc_version_at_least("1.16.5", "1.16.5"))
+        self.assertTrue(is_mc_version_at_least("1.20.1", "1.16.5"))
+        self.assertTrue(is_mc_version_at_least("26.3", "1.16.5"))
+        self.assertTrue(is_mc_version_at_least("26.4-pre-3", "1.16.5"))
+        self.assertFalse(is_mc_version_at_least("24w14a", "1.16.5"))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            forge_pack = Path(tmpdir) / "forge.mrpack"
+            _build_synthetic_mrpack(
+                forge_pack,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {
+                            "dependencies": {"minecraft": "1.20.1", "forge": "47.3.0"},
+                            "files": [{"path": "mods/tacz.jar"}],
+                        }
+                    ),
+                    "overrides/options.txt": (
+                        "key_key.tacz.reload.desc:key.keyboard.r\n"
+                        "key_custom:colon.id:key.keyboard.k:WEIRD_MOD\n"
+                    ),
+                },
+            )
+            res = inspect_mrpack(forge_pack)
+            self.assertEqual(res["forge_version"], "47.3.0")
+            self.assertEqual(res["loader_dependencies"], {"forge": "47.3.0"})
+            agg = aggregate_corpus([{"status": "analyzed", **res}], cutoffs=(1,))
+            fmt = agg["top_1"]["key_id_format_stats"]
+            self.assertEqual(fmt["colon_in_key_ids"], 1)
+            self.assertEqual(fmt["unexpected_modifiers"], {"WEIRD_MOD": 1})
+            self.assertEqual(len(fmt["unexpected_modifier_samples"]), 1)
+
+    def test_fabric_malilib_and_amecs_extra_modifier_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            fabric_pack = Path(tmpdir) / "fabric.mrpack"
+            _build_synthetic_mrpack(
+                fabric_pack,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {
+                            "dependencies": {"minecraft": "1.21.1", "fabric-loader": "0.16.5"},
+                            "files": [{"path": "mods/litematica.jar"}],
+                        }
+                    ),
+                    "overrides/options.txt": (
+                        "key_key.attack:key.mouse.left\n"
+                        "key_modifiers_key.rei.recipe:0,1,0\n"
+                        "amecs.alt:true\n"
+                    ),
+                    "overrides/config/litematica/litematica.json": "{}",
+                    "overrides/config/tweakeroo.json": "{}",
+                },
+            )
+            res = inspect_mrpack(fabric_pack)
+            self.assertEqual(res["fabric_version"], "0.16.5")
+            self.assertIn("litematica", res["keybind_configs_found"])
+            self.assertIn("tweakeroo", res["keybind_configs_found"])
+            self.assertEqual(res["unparsed_lines"], [])
+            self.assertEqual(len(res["extra_modifier_lines"]), 2)
+
+            agg = aggregate_corpus([{"status": "analyzed", **res}], cutoffs=(1,))
+            fmt = agg["top_1"]["key_id_format_stats"]
+            self.assertEqual(fmt["unparsed_line_count"], 0)
+            self.assertEqual(fmt["extra_modifier_line_count"], 2)
 
 
 if __name__ == "__main__":

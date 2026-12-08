@@ -1,8 +1,8 @@
-# NeoForge Keybind Empirical Audit (2026-12)
+# Multi-Loader Keybind Empirical Audit (2026-12)
 
 > **Language**: English | [中文](zh/empirical-keybind-audit.md)
 
-> **Scope & Privacy Notice**: This report records aggregated statistics and public `KeyMapping` translation keys collected on **2026-12-08** across Modrinth NeoForge modpacks (Top 50 / Top 100 by downloads) and two local Minecraft `1.21.1` NeoForge modpack instances. No third-party `.mrpack` archives or raw configuration files are committed to this repository.
+> **Scope & Privacy Notice**: This report records aggregated statistics and public `KeyMapping` translation keys collected on **2026-12-08** across Modrinth NeoForge Top 50 / Top 100 modpacks, a **seven-stratum cross-loader / cross-version Modrinth corpus (`1,308` analyzed modpacks across `Forge`, `NeoForge`, and `Fabric` on `1.16.5`–`1.21.1`)**, and two local Minecraft `1.21.1` NeoForge modpack instances. No third-party `.mrpack` archives or raw configuration files are committed to this repository.
 
 ## 1. Methodology & Reproducibility
 
@@ -114,7 +114,78 @@ Across `52` packs with bound non-modifier entries (`288` F3 `key.debug.*` entrie
 
 ---
 
-## 3. Deep Static Audits on Two 1.21.1 NeoForge Modpacks
+## 3. Seven-Stratum Cross-Loader & Cross-Version Corpus Audit (1,308 Modpacks)
+
+To verify whether priors learned from `1.21.1` NeoForge generalize across loaders (`Forge`, `NeoForge`, `Fabric`), older Minecraft releases (`1.16.5`, `1.18.2`, `1.19.2`), and long-tail modpacks, we executed two exact-version stratified passes on **2026-12-08** via `keyloom_lab stratified-audit` (downloading `.mrpack` archives `< 2 MB` locally and inspecting larger archives via `HTTP 206` Range requests):
+
+```powershell
+# Phase 1: Mainstream MC 1.20.1 / 1.21.1 strata (1,050 queried)
+python -m keyloom_lab stratified-audit --strata "forge:1.20.1:450,neoforge:1.21.1:200,fabric:1.20.1:200,fabric:1.21.1:200" --max-size-mb 2 --cache-dir analyzer-lab/data/modrinth_strata --workers 8
+
+# Phase 2: Exact historical Forge strata (260 queried)
+python -m keyloom_lab stratified-audit --strata "forge:1.19.2:100,forge:1.18.2:80,forge:1.16.5:80" --max-size-mb 2 --cache-dir analyzer-lab/data/modrinth_strata_legacy --workers 8
+```
+
+### 3.1 Cross-Stratum Summary (`71,545` Entries, `3,940` Unique Keys, `0` Schema Failures)
+
+| Stratum | Analyzed / Queried | Packs w/ Overrides | Unique Keys | Total Entries | Unbound (`key.keyboard.unknown`) | Modified (`CTRL` / `SHIFT` / `ALT`) | `MaLiLib` Family Packs | Schema Failures |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `forge_1.20.1` | `449 / 450` | `199` (`44.3%`) | `2,431` | `27,011` | `10,338` (`38.3%`) | `1,494` (`786` / `505` / `203`, `5.53%`) | `9` (`2.0%`) | `0` |
+| `neoforge_1.21.1` | `200 / 200` | `100` (`50.0%`) | `1,941` | `13,227` | `4,913` (`37.1%`) | `660` (`330` / `234` / `96`, `4.99%`) | `17` (`8.5%`) | `0` |
+| `fabric_1.20.1` | `200 / 200` | `126` (`63.0%`) | `1,268` | `10,729` | `4,334` (`40.4%`) | `13` (`9` / `4` / `0`, `0.12%`) | `36` (`18.0%`) | `0` |
+| `fabric_1.21.1` | `200 / 200` | `132` (`66.0%`) | `1,153` | `10,700` | `4,465` (`41.7%`) | `13` (`6` / `7` / `0`, `0.12%`) | `31` (`15.5%`) | `0` |
+| `forge_1.19.2` | `99 / 100` | `43` (`43.4%`) | `759` | `4,378` | `1,563` (`35.7%`) | `214` (`111` / `75` / `28`, `4.89%`) | `1` (`1.0%`) | `0` |
+| `forge_1.18.2` | `80 / 80` | `34` (`42.5%`) | `690` | `2,904` | `809` (`27.9%`) | `145` (`84` / `44` / `17`, `4.99%`) | `1` (`1.3%`) | `0` |
+| `forge_1.16.5` | `80 / 80` | `36` (`45.0%`) | `551` | `2,596` | `668` (`25.7%`) | `109` (`57` / `35` / `17`, `4.20%`) | `1` (`1.3%`) | `0` |
+| **Total (7 Strata)** | **`1,308 / 1,310`** | **`670` (`51.2%`)** | **`3,940`** (global) | **`71,545`** | **`27,090` (`37.9%`)** | **`2,648` (`3.70%`)** | **`96` (`7.3%`)** | **`0`** |
+
+- Only `2` out of `1,310` remote archives failed inspection (`#88 twd` in `forge_1.20.1` due to an overlapped ZIP entry `'overrides/options.txt'`, and `#29 fatcat-100-day-zombie-apocalypse` in `forge_1.19.2` due to a remote Range GET error).
+- Every extracted entry (`71,545 / 71,545`, `0` unparsed lines, `0` unexpected modifier suffixes) validated cleanly against [`manifest.schema.json`](../schema/manifest.schema.json).
+
+### 3.2 `Forge 1.20.1` Marginal Key Discovery Curve (Top 450)
+
+| Rank Cutoff | Min Downloads at Cutoff | Cumulative Unique `KeyMapping` IDs | Marginal Keys Added (`Δ / 50 packs`) |
+| :---: | :---: | :---: | :---: |
+| `50` | `89,644` | `971` | `+971` |
+| `100` | `41,705` | `1,229` | `+258` |
+| `150` | `28,935` | `1,547` | `+318` |
+| `200` | `19,587` | `1,745` | `+198` |
+| `250` | `13,654` | `1,860` | `+115` |
+| `300` | `9,546` | `1,936` | `+76` |
+| `350` | `7,684` | `2,027` | `+91` |
+| `400` | `6,701` | `2,263` | `+236` |
+| `450` | `5,458` | `2,431` | `+168` |
+
+The discovery curve does not flatten at Top 200: ranks `201–450` contribute `686` additional unique keys (`28.2%` of the `forge_1.20.1` vocabulary), driven by niche quest/RPG/anime modpacks entering around `~6,700` downloads (`+236` keys between Rank `350` and `400`).
+
+### 3.3 Cross-Stratum Vocabulary Coverage Matrix
+
+Each cell shows what percentage of the **row** stratum's unique `KeyMapping` IDs also appear in the **column** stratum:
+
+| Row \ Covered By | `forge_1.20.1` (`2,431`) | `neoforge_1.21.1` (`1,941`) | `fabric_1.20.1` (`1,268`) | `fabric_1.21.1` (`1,153`) | `forge_1.19.2` (`759`) | `forge_1.18.2` (`690`) | `forge_1.16.5` (`551`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`forge_1.20.1` (`2,431`)** | `100.0%` | `51.3%` (`1,248`) | `36.3%` (`883`) | `27.7%` (`673`) | `28.1%` (`683`) | `24.9%` (`606`) | `17.2%` (`417`) |
+| **`neoforge_1.21.1` (`1,941`)** | `64.3%` (`1,248`) | `100.0%` | `36.9%` (`717`) | `36.8%` (`715`) | `27.8%` (`539`) | `24.6%` (`478`) | `17.7%` (`343`) |
+| **`fabric_1.20.1` (`1,268`)** | `69.6%` (`883`) | `56.5%` (`717`) | `100.0%` | `61.6%` (`781`) | `30.0%` (`380`) | `25.9%` (`329`) | `18.5%` (`235`) |
+| **`fabric_1.21.1` (`1,153`)** | `58.4%` (`673`) | `62.0%` (`715`) | `67.7%` (`781`) | `100.0%` | `25.8%` (`298`) | `23.8%` (`274`) | `17.9%` (`206`) |
+| **`forge_1.19.2` (`759`)** | `90.0%` (`683`) | `71.0%` (`539`) | `50.1%` (`380`) | `39.3%` (`298`) | `100.0%` | `70.6%` (`536`) | `42.3%` (`321`) |
+| **`forge_1.18.2` (`690`)** | `87.8%` (`606`) | `69.3%` (`478`) | `47.7%` (`329`) | `39.7%` (`274`) | `77.7%` (`536`) | `100.0%` | `42.5%` (`293`) |
+| **`forge_1.16.5` (`551`)** | `75.7%` (`417`) | `62.3%` (`343`) | `42.6%` (`235`) | `37.4%` (`206`) | `58.3%` (`321`) | `53.2%` (`293`) | `100.0%` |
+
+### 3.4 Loader-Specific Divergence & V1 Schema Stress Cases
+
+1. **Forge/NeoForge vs. Fabric Modifier Architecture**:
+   - Fabric modpacks ship keybind presets at higher rates (`63.0%` in `1.20.1`, `66.0%` in `1.21.1`, aided by `YOSBR` in `49` and `40` packs) than Forge/NeoForge (`42.5%–50.0%`), yet vanilla `options.txt` modifier suffixes (`SHIFT`/`CONTROL`/`ALT`) drop to **`0.12%`** (`13` entries per Fabric stratum vs. `4.20%–5.53%` in Forge/NeoForge), because Fabric lacks native `KeyModifier` support (`Amecs` / `NMUK` store extra chords/alternates in Fabric-specific files, `4` and `1` packs observed).
+2. **`MaLiLib` Client Ecosystem Concentration on Fabric**:
+   - `MaLiLib` hotkeys (`litematica`, `tweakeroo`, `minihud`, `itemscroller`) appear in **`18.0%`** (`36/200`) of `fabric_1.20.1` and **`15.5%`** (`31/200`) of `fabric_1.21.1` packs, versus `1.0%–2.0%` across `Forge` strata and `8.5%` (`17/200`) on `neoforge_1.21.1`. `MaLiLib` stores ordered chord lists (e.g., `"A,C"`) in JSON configs outside vanilla `KeyMapping`.
+3. **Non-Identifier `KeyMapping` Strings, Scancodes & Multi-Colon Keys**:
+   - Audited presets contain human-prose or symbol-heavy IDs (e.g., `HubExtend: Hunger Games - Poke Ball (in / out, like key 4)`, `Reload Menu | CTRL + ALT + `, `[Forgery] Toggle Stance`) as well as hardware scancodes (`forge_1.20.1`: `4`, `neoforge_1.21.1`: `2`, `fabric_1.20.1`: `1`) and `3` multi-colon key lines in `fabric_1.21.1`. Because [`manifest.schema.json`](../schema/manifest.schema.json) leaves `id` and `boundKey`/`defaultKey` as arbitrary non-empty strings without identifier regexes, all `71,545` entries passed validation cleanly.
+4. **Explicit Boundaries Outside V1 `schema/`**:
+   - The V1 schemas deliberately model single `(boundKey, boundModifier)` vanilla `KeyMapping` bindings (`NONE` | `SHIFT` | `CONTROL` | `ALT`) and will not capture out-of-band systems (`MaLiLib` multi-key sequences, `Amecs` multi-modifier chords such as `Ctrl+Shift`, `NMUK` secondary alternate bindings per `id`, radial wheels such as `KeybindsGalore`, or gamepad/controller bindings) without V0.2 extension fields or dedicated sidecar schemas.
+
+---
+
+## 4. Deep Static Audits on Two 1.21.1 NeoForge Modpacks
 
 | Metric | Pack A (`NeoForge 21.1.264`) | Pack B (`NeoForge 21.1.256`) |
 | :--- | :---: | :---: |
@@ -132,7 +203,7 @@ Across `52` packs with bound non-modifier entries (`288` F3 `key.debug.*` entrie
 
 ---
 
-## 4. Design Decisions Derived from Empirical Findings
+## 5. Design Decisions Derived from Empirical Findings
 
 | Empirical Observation | Schema / Architecture Decision |
 | :--- | :--- |
@@ -146,3 +217,5 @@ Across `52` packs with bound non-modifier entries (`288` F3 `key.debug.*` entrie
 | `Space` (`22` mod entries) and `Left Shift`/`Control` (`65`/`33`) host intentional vanilla extensions (`aether`, `parcool`, `jade`, `create`) | Preserve intentional hold-modifier and jump-extension sharing rather than forcibly relocating them. |
 | Creative-only `saveToolbarActivator` (`C`, `34` packs) and `loadToolbarActivator` (`X`, `43` packs) remain bound by default | Do not hard-lock `C` and `X` with `WASD`/`E`/`Q`/`F` in Survival solver presets. |
 | `grave.accent` (`15` mod entries), `/` (`0`), `.`/` ,`/`'`/` ;`/`F7`–`F12` show minimal mod contention | Seed ergonomic solver free-supply scores using measured community occupancy rather than uniform key distances. |
+| Historical Forge `1.16.5`–`1.19.2` shares `75.7%–90.0%` of keys with `forge_1.20.1`, while `fabric_1.20.1`/`1.21.1` still share `58.4%–69.6%` (`forge_1.20.1`) and `56.5%–62.0%` (`neoforge_1.21.1`) | Train base `priors` jointly across `Forge 1.20.1` + `NeoForge 1.21.1` + `Fabric`, keyed by canonical `id` with `(loader, mcVersion)` metadata for fallback weighting. |
+| `18.0%` (`fabric_1.20.1`) / `15.5%` (`fabric_1.21.1`) packs use `MaLiLib`, while `Amecs`/`NMUK` introduce multi-modifier or alternate bindings beyond `NONE/SHIFT/CONTROL/ALT` | Keep V1 schemas scoped to single-tuple vanilla `KeyMapping` (`71,545/71,545` pass) and reserve out-of-band chord/multi-binding formats (`MaLiLib`, `Amecs`, `NMUK`) for a V0.2 adapter extension. |
