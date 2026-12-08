@@ -1,5 +1,7 @@
 # KeyLoom Architecture
 
+> **Language**: English | [中文](zh/architecture.md)
+
 KeyLoom separates **data collection**, **offline statistical aggregation and model training**, **combinatorial layout solving**, and **in-game interaction** into four cleanly decoupled layers.
 
 ## 1. Local Time-Slice Sampling (`KeyLoom: Sampler`)

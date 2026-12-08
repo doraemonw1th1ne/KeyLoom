@@ -1,5 +1,7 @@
 # NeoForge Keybind Empirical Audit (2026-12)
 
+> **Language**: English | [中文](zh/empirical-keybind-audit.md)
+
 > **Scope & Privacy Notice**: This report records aggregated statistics and public `KeyMapping` translation keys collected on **2026-12-08** across Modrinth NeoForge modpacks (Top 50 / Top 100 by downloads) and two local Minecraft `1.21.1` NeoForge modpack instances. No third-party `.mrpack` archives or raw configuration files are committed to this repository.
 
 ## 1. Methodology & Reproducibility

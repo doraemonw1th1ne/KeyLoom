@@ -1,0 +1,70 @@
+# KeyLoom（织键）
+
+> **Language**: [English](README.md) | 中文
+
+纯客户端 Minecraft 键位管理与行为采样套件：**KeyLoom: AutoBind**（键位管理界面、径向轮盘与约束求解器）、**KeyLoom: Sampler**（本地时间片 `KeyMapping` 采样器）以及 **KeyLoom: Analyzer Lab**（离线切片分析与跨整合包先验建模）。
+
+## 套件组件
+
+| 组件 | 路径 | 说明 |
+| :--- | :--- | :--- |
+| **KeyLoom: AutoBind** | [`mods/autobind`](mods/autobind) | 纯客户端键位管理 Mod：虚拟键盘视图、冲突/自定义径向轮盘、带约束冲突求解器及 JSON 预设导入导出。 |
+| **KeyLoom: Sampler** | [`mods/sampler`](mods/sampler) | 零依赖纯客户端 Mod，通过只读 `Mixin` 挂钩 `KeyMapping` 实现本地时间片采样。 |
+| **KeyLoom: Analyzer Lab** | [`analyzer-lab`](analyzer-lab) | 离线 Python 工具链，负责时间片聚合、热度/突发度评分、功能原型共现分析及跨整合包先验权重导出。 |
+| **Shared Core** | [`mods/shared-core`](mods/shared-core) | 跨 Mod 共享的纯 Java 核心模块（Schema 数据模型、`KeyMapping` 抽象与约束求解器）。 |
+| **Shared Schemas** | [`schema`](schema) | Java 端与 Python 端共享的规范化 JSON Schema Draft 2020-12 定义（`manifest`、`slice`、`rebind`、`priors`）。 |
+
+## 纯本地采样原则（`KeyLoom: Sampler`）
+
+`KeyLoom: Sampler` 仅执行**本地时间片采样**：
+- **纯本地明文输出**：在本地生成紧凑的 `.jsonl` 会话文件，便于玩家自查或自愿分享。
+- **零网络 I/O**：不包含任何后台上报、遥测服务端点或统计服务器通信。
+- **只读观测插桩**：仅通过只读 `Mixin` 统计 `KeyMapping` 动作触发次数、按住时长、界面上下文（`IN_GAME` / `GUI`）及主手物品所属 `modId`，绝不篡改游戏行为，也不记录原始键盘字符或聊天内容。
+
+## Monorepo 目录结构
+
+```text
+KeyLoom/
+├── README.md
+├── README_zh.md
+├── LICENSE
+├── docs/                   # 架构设计与实证审计文档（含 docs/zh/ 中文版）
+├── schema/                 # 共享 JSON Schema 契约与参考样例
+├── mods/                   # Java / Gradle 多项目 Mod 工程
+│   ├── shared-core/        # 共享 POJO、抽象层与约束求解器
+│   ├── sampler/            # KeyLoom: Sampler (common / fabric / neoforge / forge)
+│   └── autobind/           # KeyLoom: AutoBind (common / fabric / neoforge / forge)
+├── analyzer-lab/           # KeyLoom: Analyzer Lab (Python / uv)
+│   ├── src/keyloom_lab/
+│   ├── tests/
+│   ├── data/               # 本地原始 .jsonl 会话与 .mrpack 缓存（已加入 .gitignore）
+│   └── artifacts/          # 导出的先验表与轻量模型权重
+└── .github/
+    ├── workflows/          # 按路径过滤的 CI 与带前缀 Tag 发版流水线
+    └── ISSUE_TEMPLATE/     # 按组件分类的问题反馈模板
+```
+
+## 文档与实证审计
+
+- [架构设计](docs/zh/architecture.md) — 四层解耦架构、跨整合包迁移层级与组合优化求解器设计。
+- [共享 Schema 契约](schema/README.md) — V1 规范化 JSON Schema 定义（`manifest`、`slice`、`rebind`、`priors`）。
+- [NeoForge 整合包键位静态审计报告（2026-12）](docs/zh/empirical-keybind-audit.md) — 针对 Modrinth NeoForge Top 100 `.mrpack` 归档及两份 `1.21.1` NeoForge 本地整合包的实测审计：
+  - **Top 100 100% 覆盖**（`79` 份本地缓存 + `21` 份 HTTP Range 远程分片解析）：`57.0%` 的整合包携带键位预设文件，共采集 `1,415` 个唯一键位 ID、`6,856` 条映射记录，跨 `options.txt` / `defaultoptions` / `yosbr` 解析错误数为 `0`。
+  - **高共识解绑与残留冲突并存**：`key.entityculling.toggle`（`38/38` 未绑定）与 `iris.keybind.wireframe`（`35/35` 未绑定）呈现极高解绑共识，而作者整理后的预设中 `key.keyboard.c`（`35` 包）与 `key.keyboard.r`（`29` 包）仍存在高频残留冲突。
+  - **57.3% 跨包键位重合度**：两份本地 `1.21.1` NeoForge 整合包（分别含 `347` 与 `445` 个键位）共享 `255` 个完全相同的 `KeyMapping` ID，同时实测检出匿名内部类 `IKeyConflictContext`、大量 `Jar-in-Jar` 子模块及缺失 `en_us.json` 译文等边界条件，直接定稿了 V1 Schema 设计。
+
+## 发版 Tag 约定
+
+单仓库内各子组件通过带前缀的 Git Tag 独立打包发版：
+- `sampler/vX.Y.Z` — 构建并发布 **KeyLoom: Sampler**
+- `autobind/vX.Y.Z` — 构建并发布 **KeyLoom: AutoBind**
+
+## 版本路线
+
+1. **V0.1 — 本地采样与离线分析**：实现 `KeyLoom: Sampler` 与 `KeyLoom: Analyzer Lab`，完成真实整合包时间片数据采集与统计分析。
+2. **V0.2 — AutoBind 界面、预设导出与径向轮盘**：实现键位管理界面、JSON 预设导入导出与双模式径向轮盘。
+3. **V1.0 — 跨包先验模型、约束求解器与本地 EMA 自适应**：集成离线先验表（`known_priors.json`）、轻量机器学习回退权重（`fallback_model.json`）、组合约束求解器与本地 EMA 平滑微调。
+
+## 开源协议
+
+基于 [MIT License](LICENSE) 开源。

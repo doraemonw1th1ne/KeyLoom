@@ -1,0 +1,45 @@
+# KeyLoom 系统架构
+
+> **Language**: [English](../architecture.md) | 中文
+
+KeyLoom 将**运行时数据采样**、**离线统计聚合与模型训练**、**带约束组合优化求解**以及**游戏内交互界面**拆分为四个解耦的层次。
+
+## 1. 本地时间片采样（`KeyLoom: Sampler`）
+
+为避免“全局平均导致的时序稀释问题”（例如长周期整合包前期数十小时建造将后期战斗按键频率稀释为极低均值），`KeyLoom: Sampler` 按固定时间片采集活动计数，而非仅记录整局总数：
+
+- **`Duck Interface` + `KeyMapping` 只读 `Mixin`**：
+  - 挂钩 `consumeClick()`、`isDown()` / `setDown()` 以及 `matches()` / `matchesMouse()`，在 `KeyMapping` 实例上混入原始类型计数器，实现高频回调零堆内存分配。
+  - 绝不捕获原始键盘字符序列、聊天消息或网络数据包。
+- **挂机与暂停过滤**：同时记录有效活跃时长（`activeSec`，仅在进入世界、未暂停且窗口获得焦点时累加）与墙钟区间（`wallSec`、`endedAt`），用于量化暂停与切屏比例。
+- **防崩溃追加落盘（JSONL）**：
+  - 进世界时写入 1 条 `manifest` 记录，包含从加载器运行时注册表（`ModList`）获取的模组版本映射 `mods`、带 `KeyModifier` 二元组的 `KeyMapping` 绑定状态（`defaultModifier` / `boundModifier`）、归一化 `context` 与确定性 `rawContext`（枚举类型输出 `FQN#ENUM_NAME`，非枚举/匿名内部类输出 `Class.getName()`，禁用返回空串的 `getSimpleName()` 或带不稳定哈希的 `Object.toString()`）、可空字段 `enName` / `enCategory` / `ownerModId` 以及 `conflictCount`。
+  - 每约 2 分钟有效游玩追加 1 条 `slice` 记录，仅写入本片内触发次数大于 0 的按键。
+  - 在 `KeyMapping.resetMapping()` 或 `Options.save()` 状态提交点检测到键位变化时追加增量 `rebind` 差异记录（`afterSliceIdx`、`changes[]`），兼容 `Visual Keybinder`、`Controlling` 等第三方键位编辑界面。
+
+## 2. 离线统计分析与跨包迁移（`KeyLoom: Analyzer Lab`）
+
+KeyLoom 在架构上**将行为画像预测与物理键位分配解耦**：
+- 物理键位分配高度依赖当前整合包内共存的竞争按键集合，不可直接跨包迁移；
+- 动作的固有属性（`activeHeat`、`burstUrgency`、`holdProb`、`guiProb`、`handBound`、`archetype`）具备稳定的跨包可迁移性。
+
+跨整合包迁移通过三层机制实现：
+1. **精确 ID 先验表（`known_priors.json`）**：直接以规范化 `KeyMapping` 翻译键 `id` 为主键（不采用 `modId:id` 拼接，因实测大量键名不含 `modId` 前缀）聚合多包固有画像；针对无命名空间按键（如 `key.special_ability`），在离线聚合时校验 `ownerModId` 消除跨模组语义碰撞；基于活跃片高分位热度（如 P90）与突发密度（`maxBurst10s`）评分，并标记未游玩到的后期模组（`UNCOVERED_MOD`）防止误降权。
+2. **零样本静态特征回退模型（`fallback_model.json`）**：针对未见过的新模组或缺少 `en_us` 译文的按键，基于 `TF-IDF` / 词法特征、作者默认键区位及加载器上下文训练轻量监督模型并导出紧凑权重。
+3. **功能原型（Archetype）共现与互斥矩阵**：在 `COMBAT_ACTIVE`、`BUILDING_TECH`、`EXPLORATION_NAV`、`INVENTORY_GUI`、`SOCIAL_COMM`、`SYSTEM_CONFIG`、`MOVEMENT_CORE` 等功能原型层级汇总时间片共现关系，支持跨模组互斥工况复用与轮盘聚类。
+
+## 3. 约束优化求解器与本地自适应（`mods/shared-core`）
+
+选用**传统轻量机器学习 + 组合优化 + 指数移动平均（EMA）平滑**而非深度神经网络或强化学习（RL）的工程依据：
+- **样本规模与客户端开销**：数千个唯一 `KeyMapping` 条目适合线性模型与浅层树模型（导出权重 `< 150 KB`、加载耗时 `< 10 ms`，客户端无需引入原生深度学习推理运行时）。
+- **硬约束保障**：组合优化（优先级贪心初始化 + 局部搜索 / 模拟退火）严格保护核心基础键（`WASD`、鼠标键、用户锁定键），并禁止将高突发或需持续长按的动作误放入普通轮盘。
+- **无破坏性试探**：不同于 RL 的在线探索，离线先验配合显式 Diff 预览不会在战斗中途随机打乱玩家键位。
+- **本地 EMA 平滑微调**：随着当前整合包本地时间片不断累积，最终权重由跨包先验平滑过渡至本地实测观测：
+
+  `weight_final = (1 - alpha) * prior_cross_pack + alpha * observed_local`
+
+## 4. 客户端界面与输入层（`KeyLoom: AutoBind`）
+
+- **键位管理界面**：支持搜索、冲突/未绑定过滤、分类分组、虚拟键盘热力视图与快照撤销。
+- **双模式径向轮盘**：同时支持冲突触发轮盘与自定义分组轮盘，分别适配脉冲触发（`consumeClick`）、按住转开关锁存（`isDown`）以及底层按键事件注入（`matches`）。
+- **JSON 预设序列化**：导入导出纯净的键位与轮盘 JSON 预设，支持按已安装模组过滤、变更 Diff 预览以及整合包默认配置格式导出。

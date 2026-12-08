@@ -1,5 +1,7 @@
 # KeyLoom（织键）
 
+> **Language**: English | [中文](README_zh.md)
+
 A client-side Minecraft keybind management and sampling suite: **KeyLoom: AutoBind** (keybind screen, radial menus, constraint-based conflict solver), **KeyLoom: Sampler** (local time-slice `KeyMapping` sampler), and **KeyLoom: Analyzer Lab** (offline slice analysis and cross-pack prior modeling).
 
 ## Suite Components
