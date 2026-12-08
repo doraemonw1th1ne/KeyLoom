@@ -68,19 +68,49 @@ python -m keyloom_lab modrinth-audit --limit 100 --max-size-mb 50 --cache-dir an
 
 ### 2.4 预设覆盖文件内的残留冲突（Top 100）
 
-即便在作者已整理并随包分发键位预设的整合包中，无修饰单键上的物理 `(boundKey, boundModifier)` 碰撞依然普遍存在：
+在排除 **`288`** 条 MC 1.21.9+/26.x 的 F3 组合调试键（`key.debug.*`，其在 `options.txt` 中不带修饰键后缀序列化）后，作者整理过的预设中依然存在大量物理 `(boundKey, boundModifier)` 碰撞：
 
-| 物理绑定（`boundModifier = NONE`） | 存在残留冲突的整合包数 |
+| 物理绑定（`boundKey`, `boundModifier`） | 存在残留冲突的整合包数 |
 | :--- | :---: |
-| `key.keyboard.c` | `35` |
-| `key.keyboard.a` | `33` |
-| `key.mouse.middle` | `32` |
-| `key.keyboard.left.shift` | `30` |
-| `key.keyboard.r` | `29` |
-| `key.mouse.right` | `27` |
-| `key.mouse.left` | `25` |
-| `key.keyboard.g` / `key.keyboard.b` | `21` / `21` |
-| `key.keyboard.v` | `20` |
+| `key.mouse.middle` (`NONE`) | `32` |
+| `key.keyboard.left.shift` (`NONE`) | `30` |
+| `key.keyboard.r` (`NONE`) | `29` |
+| `key.mouse.right` (`NONE`) / `key.mouse.left` (`NONE`) | `27` / `25` |
+| `key.keyboard.c` (`NONE`) | `27` |
+| `key.keyboard.a` (`NONE`) | `23` |
+| `key.keyboard.b` (`NONE`) | `19` |
+| `key.keyboard.u` (`NONE`) / `key.keyboard.o` (`NONE`) | `17` / `17` |
+| `key.keyboard.left.control` (`NONE`) / `key.keyboard.left.alt` (`NONE`) | `17` / `17` |
+| `key.keyboard.v` (`NONE`) / `key.keyboard.space` (`NONE`) | `16` / `16` |
+| `key.mouse.left` (`CONTROL`) | `16` |
+
+### 2.5 普通物理键位占用、核心原版键拆解与低竞争供给池（Top 100）
+
+在 `52` 个含有效无修饰绑定条目的整合包中（已排除 `288` 条 F3 `key.debug.*` 记录），普通物理键（`boundModifier = NONE`）呈现清晰的生态分工：
+
+1. **核心原版键位占用拆解**：
+
+| 物理键 | 原版条目数 | 非原版条目数 | 冲突包数 | 共存模式 |
+| :--- | :---: | :---: | :---: | :--- |
+| `E` (`key.inventory`) | `50` | **`3`** | `1` | 全社区几乎绝对保留的原版键位 |
+| `Q` (`key.drop`) | `49` | **`8`** | `6` | 极低 Mod 侵入 |
+| `F` (`key.swapOffhand`) | `50` | `14` | `14` | 几乎全部为 GUI / 全屏地图动作（`journeymap` 6、`jei.focusSearch` 5） |
+| `W` / `A` / `S` / `D` | 各 `52` | `19` / `27` / `8` / `8` | `13` / `23` / `6` / `7` | `W`（`ponder` 8+2）与 `A`（`jei.bookmark` 21）为 GUI/悬停专属；飞行/载具 Mod 复用移动键 |
+| `Space` (`key.jump`) | `54` | `22` | `16` | 刻意共享的跳跃扩展动作（`aether` 5、`create_sa.flying` 3、`parcool.WallJump` 3） |
+| `Left Shift` / `Left Control` | `55` / `55` | `65` / `33` | `30` / `17` | 刻意共享的按住修饰扩展（`jade.show_details` 22、`jei.pauseRecipeCycling` 10、`create.shift/ctrl_modifier` 6） |
+| `Tab` (`key.playerlist`) | `51` | `25` | `12` | 常被工具模式切换键复用（`simulated.rotate_mode` 5、`craftingtweaks` 3） |
+| `C` (`saveToolbarActivator`) | `34` | `75` | `27` | 创造模式专属原版键在 34 个包中未解绑，与 Mod 严重碰撞 |
+| `X` (`loadToolbarActivator`) | `44` | `34` | `13` | 创造模式专属原版键在 43 个包中未解绑，占用左手常用热键 |
+
+2. **非调试 Mod 单键争夺热点**：
+   - `R`（`116` 条 Mod 记录 / `47` 包 / `29` 包冲突）：`iris.keybind.reload` (27)、`jei.showRecipe` (21)、`tacz.reload.desc` (5) — 无原版占用的第一高争夺键。
+   - `Left Alt`（`89` 条 / `25` 包 / `17` 包冲突）：`Create` 系列主导（`toolmenu` 9、`toolbelt` 9、`alt_modifier` 6、`copycats` 5）。
+   - `V`（`83` / `32` 包）、`B`（`80` / `31` 包：`xaero_new_waypoint` 16 vs `sophisticatedbackpacks` 8）、`C`（`75` / `33` 包）、`O`（`62` / `43` 包）、`U`（`61` / `35` 包）、`K`（`58` / `41` 包）、`Z`（`57` / `34` 包）、`G`（`53` / `25` 包）。
+
+3. **低竞争可分配物理键供给池**：
+   - 左手近区：`` ` ``（`grave.accent`：仅 `15` 条 Mod 记录 / `11` 包）与 `F11`（仅 `1` 条 Mod 记录；原版全屏）。
+   - 右侧标点区：`/`（`0` 条 Mod 记录；原版命令）、`.`（`7`）、`,`（`9`）、`'`（`10`）、`;`（`12`）、`\`（`13`）、`[`（`17`）。
+   - 功能键与扩展键：`Caps Lock`（`1` 条 Mod 记录）、`Right Alt`（`2`）、`F7`（`5`）、`F12`（`6`）、`F10`（`8`）、`F9`（`12`）、`F8`（`15`）。
 
 ---
 
@@ -111,4 +141,8 @@ python -m keyloom_lab modrinth-audit --limit 100 --max-size-mb 50 --cache-dir an
 | `19.5%–31.4%` 的按键 ID 不含 `modId` 词元；存在 `193–227` 个 `Jar-in-Jar` 模块及 `${file.jarVersion}` 占位符 | `manifest.mods` 必须从加载器运行时注册表（`ModList`）读取，而非静态扫描 JAR 文件。 |
 | 每包有 `11–26` 个按键缺少 `en_us.json` 译文，且存在 `key.special_ability` 等无命名空间键 | `enName`、`enCategory` 与 `ownerModId` 设为可空（`string \| null`）；[`priors.schema.json`](../../schema/priors.schema.json) 以规范化 `id` 为主键并在离线聚合时通过 `ownerModId` 进行碰撞消歧。 |
 | 存在多样化第三方键位编辑器（`visual_keybinder`、`controlling`、`keybindsgalore`） | 在 `KeyMapping.resetMapping()` / `Options.save()` 处发射 `rebind` 差分记录，而非仅依赖 `KeyBindsScreen.onClose()`。 |
-| 即使经过作者手动整理，Top 100 中仍有 `35` 个包存在 `key.keyboard.c` 冲突 | 仅靠静态解绑无法消化高密度整合包冲突，必须依靠 `KeyLoom: AutoBind` 的上下文隔离、径向轮盘与约束求解器。 |
+| 即使经过作者手动整理，Top 100 中仍有 `32` 个包在 `mouse.middle`、`29` 个包在 `r`、`27` 个包在 `c` 存在冲突 | 仅靠静态解绑无法消化高密度整合包冲突，必须依靠 `KeyLoom: AutoBind` 的上下文隔离、径向轮盘与约束求解器。 |
+| `288` 条 MC 1.21.9+/26.x F3 组合调试键（`key.debug.*`）不带修饰键后缀序列化 | `KeyLoom: Sampler` 与 `KeyLoom: AutoBind` 在裸键冲突检测中必须排除 `key.debug.*`，避免在 `A`/`S`/`D`/`C`/`B`/`G` 上产生假阳性冲突。 |
+| `Space`（`22` 条 Mod 记录）与 `Left Shift`/`Control`（`65`/`33`）承载大量刻意共享的动作扩展（`aether`、`parcool`、`jade`、`create`） | 求解器需保留此类按住修饰与跳跃扩展共享，不可强行迁移到其他键位。 |
+| 创造模式专属的 `saveToolbarActivator`（`C`，`34` 包）与 `loadToolbarActivator`（`X`，`43` 包）长期默认绑定 | 在生存模式排键预设中不应将 `C` 与 `X` 按 `WASD`/`E`/`Q`/`F` 同等级硬锁定。 |
+| `grave.accent`（`15` 条 Mod 记录）、`/`（`0`）、`.`/`,`/`'`/`;`/`F7`–`F12` 竞争极低 | 使用实测社区键位占用度加权求解器的人体工学空闲供给评分，而非仅凭几何距离。 |

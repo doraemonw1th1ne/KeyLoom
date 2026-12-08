@@ -49,7 +49,7 @@ KeyLoom/
 - [Shared Schemas](schema/README.md) — Canonical V1 JSON Schema definitions (`manifest`, `slice`, `rebind`, `priors`).
 - [NeoForge Keybind Empirical Audit (2026-12)](docs/empirical-keybind-audit.md) — Static analysis across Modrinth NeoForge Top 100 `.mrpack` archives and two `1.21.1` NeoForge modpacks:
   - **100/100 Top 100 coverage** (`79` local + `21` via HTTP Range): `57.0%` ship keybind overrides (`1,415` unique keys, `6,856` entries, `0` parser errors across `options.txt` / `defaultoptions` / `yosbr`).
-  - **High-consensus unbinds & residual conflicts**: `key.entityculling.toggle` (`38/38` unbound) and `iris.keybind.wireframe` (`35/35` unbound) contrast with persistent conflicts on `key.keyboard.c` (`35` packs) and `key.keyboard.r` (`29` packs).
+  - **High-consensus unbinds, residual conflicts & free supply**: `key.entityculling.toggle` (`38/38` unbound) and `iris.keybind.wireframe` (`35/35` unbound) contrast with persistent bare-key conflicts (excluding `288` F3 `key.debug.*` chords) on `key.mouse.middle` (`32` packs), `key.keyboard.r` (`29`), and `key.keyboard.c` (`27`), while keys such as `grave.accent` (`15` mod entries) and `/` (`0`) remain low-contention.
   - **57.3% cross-pack overlap**: Two `1.21.1` NeoForge modpacks (`347` and `445` keys) share `255` identical `KeyMapping` IDs, while also exposing custom `IKeyConflictContext` anonymous classes, Jar-in-Jar sub-modules, and missing `en_us` entries that shaped the V1 schema.
 
 ## Release Tag Convention

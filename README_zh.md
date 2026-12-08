@@ -50,7 +50,7 @@ KeyLoom/
 - [共享 Schema 契约](schema/README.md) — V1 规范化 JSON Schema 定义（`manifest`、`slice`、`rebind`、`priors`）。
 - [NeoForge 整合包键位静态审计报告（2026-12）](docs/zh/empirical-keybind-audit.md) — 针对 Modrinth NeoForge Top 100 `.mrpack` 归档及两份 `1.21.1` NeoForge 本地整合包的实测审计：
   - **Top 100 100% 覆盖**（`79` 份本地缓存 + `21` 份 HTTP Range 远程分片解析）：`57.0%` 的整合包携带键位预设文件，共采集 `1,415` 个唯一键位 ID、`6,856` 条映射记录，跨 `options.txt` / `defaultoptions` / `yosbr` 解析错误数为 `0`。
-  - **高共识解绑与残留冲突并存**：`key.entityculling.toggle`（`38/38` 未绑定）与 `iris.keybind.wireframe`（`35/35` 未绑定）呈现极高解绑共识，而作者整理后的预设中 `key.keyboard.c`（`35` 包）与 `key.keyboard.r`（`29` 包）仍存在高频残留冲突。
+  - **高共识解绑、残留冲突与低竞争供给**：`key.entityculling.toggle`（`38/38` 未绑定）与 `iris.keybind.wireframe`（`35/35` 未绑定）呈现高度解绑共识，而排除 `288` 条 F3 `key.debug.*` 组合键后，预设内依然在 `key.mouse.middle`（`32` 包）、`key.keyboard.r`（`29` 包）与 `key.keyboard.c`（`27` 包）存在高频残留冲突；同时 `grave.accent`（`15` 条 Mod 记录）与 `/`（`0` 条）竞争极低。
   - **57.3% 跨包键位重合度**：两份本地 `1.21.1` NeoForge 整合包（分别含 `347` 与 `445` 个键位）共享 `255` 个完全相同的 `KeyMapping` ID，同时实测检出匿名内部类 `IKeyConflictContext`、大量 `Jar-in-Jar` 子模块及缺失 `en_us.json` 译文等边界条件，直接定稿了 V1 Schema 设计。
 
 ## 发版 Tag 约定

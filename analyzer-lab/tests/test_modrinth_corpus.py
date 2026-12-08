@@ -156,6 +156,80 @@ class ModrinthCorpusTests(unittest.TestCase):
             self.assertEqual(remote_res, local_res)
             self.assertLessEqual(len(range_calls), 6)
 
+    def test_f3_debug_keys_excluded_and_physical_key_stats_computed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            pack_debug_only = tmp / "debug_only.mrpack"
+            pack_with_mod = tmp / "with_mod.mrpack"
+
+            _build_synthetic_mrpack(
+                pack_debug_only,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {"dependencies": {"minecraft": "26.3", "neoforge": "26.3.0"}, "files": []}
+                    ),
+                    "overrides/options.txt": (
+                        "key_key.left:key.keyboard.a\n"
+                        "key_key.debug.reloadChunk:key.keyboard.a\n"
+                        "key_key.inventory:key.keyboard.e\n"
+                    ),
+                },
+            )
+            _build_synthetic_mrpack(
+                pack_with_mod,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {"dependencies": {"minecraft": "26.3", "neoforge": "26.3.0"}, "files": []}
+                    ),
+                    "overrides/options.txt": (
+                        "key_key.left:key.keyboard.a\n"
+                        "key_key.debug.reloadChunk:key.keyboard.a\n"
+                        "key_key.jei.bookmark:key.keyboard.a\n"
+                        "key_key.tacz.reload.desc:key.keyboard.r\n"
+                        "key_key.jei.showRecipe:key.keyboard.r\n"
+                    ),
+                },
+            )
+
+            res_debug = inspect_mrpack(pack_debug_only)
+            self.assertEqual(res_debug["conflict_pairs_count"], 0)
+
+            res_mod = inspect_mrpack(pack_with_mod)
+            self.assertEqual(res_mod["conflict_pairs_count"], 2)
+
+            agg = aggregate_corpus(
+                [
+                    {"status": "analyzed", **res_debug},
+                    {"status": "analyzed", **res_mod},
+                ],
+                cutoffs=(2,),
+            )
+            top2 = agg["top_2"]
+            pstats = top2["physical_key_stats"]
+            self.assertEqual(pstats["f3_debug_entries_excluded"], 2)
+            self.assertEqual(pstats["packs_with_bound_non_modifier_keys"], 2)
+
+            conflicts = {(c["boundKey"], c["boundModifier"]): c["pack_count"] for c in top2["top_residual_conflict_pairs"]}
+            self.assertEqual(conflicts[("key.keyboard.a", "NONE")], 1)
+            self.assertEqual(conflicts[("key.keyboard.r", "NONE")], 1)
+
+            contested = {c["boundKey"]: c for c in pstats["top_contested_mod_keys"]}
+            self.assertEqual(contested["key.keyboard.r"]["mod_entries"], 2)
+            self.assertEqual(contested["key.keyboard.r"]["conflict_packs"], 1)
+            self.assertEqual(contested["key.keyboard.a"]["mod_entries"], 1)
+
+            core = {c["boundKey"]: c for c in pstats["core_physical_keys"]}
+            self.assertEqual(core["key.keyboard.e"]["vanilla_entries"], 1)
+            self.assertEqual(core["key.keyboard.e"]["mod_entries"], 0)
+            self.assertEqual(core["key.keyboard.a"]["vanilla_entries"], 2)
+            self.assertEqual(core["key.keyboard.a"]["mod_entries"], 1)
+
+            supply_keys = [c["boundKey"] for c in pstats["low_contention_supply_keys"]]
+            self.assertEqual(len(supply_keys), 15)
+            self.assertEqual(pstats["low_contention_supply_keys"][0]["mod_entries"], 0)
+            self.assertNotIn("key.keyboard.r", supply_keys)
+            self.assertNotIn("key.keyboard.a", supply_keys)
+
 
 if __name__ == "__main__":
     unittest.main()

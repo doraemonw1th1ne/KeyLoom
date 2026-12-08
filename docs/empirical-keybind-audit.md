@@ -68,19 +68,49 @@ Modifier usage in curated overrides concentrates heavily on inventory/recipe GUI
 
 ### 2.4 Residual Conflicts Inside Curated Overrides (Top 100)
 
-Even in modpacks whose authors shipped curated keybind overrides, physical `(boundKey, boundModifier)` collisions remain widespread on single-key bindings:
+After excluding **`288`** MC 1.21.9+/26.x F3-chord debug bindings (`key.debug.*`, which serialize in `options.txt` without a modifier suffix), physical `(boundKey, boundModifier)` collisions still remain widespread in curated overrides:
 
-| Physical Binding (`boundModifier = NONE`) | Packs with Residual Conflict |
+| Physical Binding (`boundKey`, `boundModifier`) | Packs with Residual Conflict |
 | :--- | :---: |
-| `key.keyboard.c` | `35` |
-| `key.keyboard.a` | `33` |
-| `key.mouse.middle` | `32` |
-| `key.keyboard.left.shift` | `30` |
-| `key.keyboard.r` | `29` |
-| `key.mouse.right` | `27` |
-| `key.mouse.left` | `25` |
-| `key.keyboard.g` / `key.keyboard.b` | `21` / `21` |
-| `key.keyboard.v` | `20` |
+| `key.mouse.middle` (`NONE`) | `32` |
+| `key.keyboard.left.shift` (`NONE`) | `30` |
+| `key.keyboard.r` (`NONE`) | `29` |
+| `key.mouse.right` (`NONE`) / `key.mouse.left` (`NONE`) | `27` / `25` |
+| `key.keyboard.c` (`NONE`) | `27` |
+| `key.keyboard.a` (`NONE`) | `23` |
+| `key.keyboard.b` (`NONE`) | `19` |
+| `key.keyboard.u` (`NONE`) / `key.keyboard.o` (`NONE`) | `17` / `17` |
+| `key.keyboard.left.control` (`NONE`) / `key.keyboard.left.alt` (`NONE`) | `17` / `17` |
+| `key.keyboard.v` (`NONE`) / `key.keyboard.space` (`NONE`) | `16` / `16` |
+| `key.mouse.left` (`CONTROL`) | `16` |
+
+### 2.5 Physical Key Occupancy, Core Vanilla Keys & Free Supply (Top 100)
+
+Across `52` packs with bound non-modifier entries (`288` F3 `key.debug.*` entries excluded), bare physical keys (`boundModifier = NONE`) split into distinct operational roles:
+
+1. **Core Vanilla Key Breakdown**:
+
+| Physical Key | Vanilla Entries | Non-Vanilla Entries | Conflict Packs | Observed Coexistence Pattern |
+| :--- | :---: | :---: | :---: | :--- |
+| `E` (`key.inventory`) | `50` | **`3`** | `1` | Virtually untouched across the community |
+| `Q` (`key.drop`) | `49` | **`8`** | `6` | Minimal mod intrusion |
+| `F` (`key.swapOffhand`) | `50` | `14` | `14` | Almost exclusively GUI/fullscreen-map actions (`journeymap` 6, `jei.focusSearch` 5) |
+| `W` / `A` / `S` / `D` | `52` each | `19` / `27` / `8` / `8` | `13` / `23` / `6` / `7` | `W` (`ponder` 8+2) and `A` (`jei.bookmark` 21) are GUI/hover-only; vehicle/flight mods share movement axes |
+| `Space` (`key.jump`) | `54` | `22` | `16` | Intentional jump extensions (`aether` 5, `create_sa.flying` 3, `parcool.WallJump` 3) |
+| `Left Shift` / `Left Control` | `55` / `55` | `65` / `33` | `30` / `17` | Intentional hold-modifiers (`jade.show_details` 22, `jei.pauseRecipeCycling` 10, `create.shift/ctrl_modifier` 6) |
+| `Tab` (`key.playerlist`) | `51` | `25` | `12` | Shared by tool-mode switches (`simulated.rotate_mode` 5, `craftingtweaks` 3) |
+| `C` (`saveToolbarActivator`) | `34` | `75` | `27` | Creative-only vanilla binding kept active in 34 packs while colliding heavily with mods |
+| `X` (`loadToolbarActivator`) | `44` | `34` | `13` | Creative-only vanilla binding kept active in 43 packs, blocking a prime left-hand key |
+
+2. **Top Non-Debug Mod Contention Hotspots**:
+   - `R` (`116` mod entries / `47` packs / `29` conflicts): `iris.keybind.reload` (27), `jei.showRecipe` (21), `tacz.reload.desc` (5) — highest unreserved single-key hotspot.
+   - `Left Alt` (`89` / `25` packs / `17` conflicts): Create suite (`toolmenu` 9, `toolbelt` 9, `alt_modifier` 6, `copycats` 5).
+   - `V` (`83` / `32` packs), `B` (`80` / `31` packs: `xaero_new_waypoint` 16 vs `sophisticatedbackpacks` 8), `C` (`75` / `33` packs), `O` (`62` / `43` packs), `U` (`61` / `35` packs), `K` (`58` / `41` packs), `Z` (`57` / `34` packs), `G` (`53` / `25` packs).
+
+3. **Low-Contention Physical Key Supply Pool**:
+   - Left-hand accessible: `` ` `` (`grave.accent`: `15` mod entries / `11` packs) and `F11` (`1` mod entry; vanilla fullscreen).
+   - Right-hand punctuation: `/` (`0` mod entries; vanilla command), `.` (`7`), `,` (`9`), `'` (`10`), `;` (`12`), `\` (`13`), `[` (`17`).
+   - Function & peripheral keys: `Caps Lock` (`1` mod entry), `Right Alt` (`2`), `F7` (`5`), `F12` (`6`), `F10` (`8`), `F9` (`12`), `F8` (`15`).
 
 ---
 
@@ -111,4 +141,8 @@ Even in modpacks whose authors shipped curated keybind overrides, physical `(bou
 | `19.5%–31.4%` of key IDs lack a `modId` token; `193–227` Jar-in-Jar modules; `${file.jarVersion}` placeholders | Populate `manifest.mods` from the loader runtime registry (`ModList`) rather than static JAR parsing. |
 | `11–26` keys per pack have no `en_us.json` string; namespace-less keys like `key.special_ability` exist | Make `enName`, `enCategory`, and `ownerModId` nullable (`string \| null`); index [`priors.schema.json`](../schema/priors.schema.json) by canonical `id` and disambiguate collisions via `ownerModId`. |
 | Third-party keybind UIs (`visual_keybinder`, `controlling`, `keybindsgalore`) | Emit `rebind` diffs at `KeyMapping.resetMapping()` / `Options.save()` rather than only `KeyBindsScreen.onClose()`. |
-| `35` packs in Top 100 still have `key.keyboard.c` conflicts even after author curation | Static unbinding alone cannot resolve dense packs; runtime context separation, radial menus, and constraint solving in `KeyLoom: AutoBind` remain necessary. |
+| `35` packs in Top 100 still have conflicts on `key.mouse.middle` (`32`), `r` (`29`), `c` (`27`) even after author curation | Static unbinding alone cannot resolve dense packs; runtime context separation, radial menus, and constraint solving in `KeyLoom: AutoBind` remain necessary. |
+| `288` MC 1.21.9+/26.x F3-chord `key.debug.*` entries serialize without modifier suffixes | Exclude `key.debug.*` from bare-key conflict detection in both `KeyLoom: Sampler` and `KeyLoom: AutoBind` to avoid false-positive conflicts on `A`/`S`/`D`/`C`/`B`/`G`. |
+| `Space` (`22` mod entries) and `Left Shift`/`Control` (`65`/`33`) host intentional vanilla extensions (`aether`, `parcool`, `jade`, `create`) | Preserve intentional hold-modifier and jump-extension sharing rather than forcibly relocating them. |
+| Creative-only `saveToolbarActivator` (`C`, `34` packs) and `loadToolbarActivator` (`X`, `43` packs) remain bound by default | Do not hard-lock `C` and `X` with `WASD`/`E`/`Q`/`F` in Survival solver presets. |
+| `grave.accent` (`15` mod entries), `/` (`0`), `.`/` ,`/`'`/` ;`/`F7`–`F12` show minimal mod contention | Seed ergonomic solver free-supply scores using measured community occupancy rather than uniform key distances. |

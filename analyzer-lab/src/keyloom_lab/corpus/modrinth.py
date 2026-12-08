@@ -46,6 +46,63 @@ VANILLA_KEY_PREFIXES = (
     "key.loadToolbarActivator",
     "key.advancements",
     "key.hotbar.",
+    "key.debug.",
+    "key.quickActions",
+    "key.spectatorHotbar",
+    "key.toggleSpectatorShaderEffects",
+)
+
+CORE_PHYSICAL_KEYS: tuple[str, ...] = (
+    "key.keyboard.w",
+    "key.keyboard.a",
+    "key.keyboard.s",
+    "key.keyboard.d",
+    "key.keyboard.space",
+    "key.keyboard.e",
+    "key.keyboard.f",
+    "key.keyboard.q",
+    "key.keyboard.tab",
+    "key.keyboard.b",
+    "key.keyboard.r",
+    "key.keyboard.c",
+    "key.keyboard.v",
+    "key.keyboard.g",
+    "key.keyboard.x",
+    "key.keyboard.z",
+    "key.keyboard.m",
+    "key.keyboard.left.shift",
+    "key.keyboard.left.control",
+    "key.keyboard.left.alt",
+    "key.keyboard.grave.accent",
+    "key.mouse.left",
+    "key.mouse.right",
+    "key.mouse.middle",
+)
+
+SUPPLY_CANDIDATE_KEYS: tuple[str, ...] = (
+    *(f"key.keyboard.{ch}" for ch in "abcdefghijklmnopqrstuvwxyz"),
+    "key.keyboard.grave.accent",
+    "key.keyboard.minus",
+    "key.keyboard.equal",
+    "key.keyboard.left.bracket",
+    "key.keyboard.right.bracket",
+    "key.keyboard.backslash",
+    "key.keyboard.semicolon",
+    "key.keyboard.apostrophe",
+    "key.keyboard.comma",
+    "key.keyboard.period",
+    "key.keyboard.slash",
+    "key.keyboard.caps.lock",
+    "key.keyboard.tab",
+    "key.keyboard.left.alt",
+    "key.keyboard.right.alt",
+    "key.keyboard.f6",
+    "key.keyboard.f7",
+    "key.keyboard.f8",
+    "key.keyboard.f9",
+    "key.keyboard.f10",
+    "key.keyboard.f11",
+    "key.keyboard.f12",
 )
 
 KEYBIND_TOOL_KEYWORDS = (
@@ -456,7 +513,7 @@ def inspect_mrpack_zip(zf: zipfile.ZipFile) -> dict[str, Any]:
         modifier_counts[entry["boundModifier"]] += 1
         if entry["boundKey"] == "key.keyboard.unknown":
             unbound_keys += 1
-        else:
+        elif not _is_f3_debug_key(entry["id"]):
             pair_counts[(entry["boundKey"], entry["boundModifier"])] += 1
 
     conflict_pairs_count = sum(1 for cnt in pair_counts.values() if cnt > 1)
@@ -497,6 +554,99 @@ def _is_vanilla_key(key_id: str) -> bool:
     return key_id.startswith(VANILLA_KEY_PREFIXES)
 
 
+def _is_f3_debug_key(key_id: str) -> bool:
+    return key_id.startswith("key.debug.")
+
+
+def _compute_physical_key_stats(
+    packs: list[dict[str, Any]],
+    f3_debug_entries_excluded: int,
+) -> dict[str, Any]:
+    """Compute occupancy, contention, and free-supply stats for bare (NONE-modifier) keys."""
+    packs_with_bound = 0
+    total_entries: Counter[str] = Counter()
+    vanilla_entries: Counter[str] = Counter()
+    mod_entries: Counter[str] = Counter()
+    mod_packs: Counter[str] = Counter()
+    conflict_packs: Counter[str] = Counter()
+    all_actions: defaultdict[str, Counter[str]] = defaultdict(Counter)
+    mod_actions: defaultdict[str, Counter[str]] = defaultdict(Counter)
+
+    for pack in packs:
+        if pack.get("status") != "analyzed":
+            continue
+        entries = pack.get("entries", {}) or {}
+        by_phys: defaultdict[str, list[str]] = defaultdict(list)
+        by_phys_mod: set[str] = set()
+        for kid, info in entries.items():
+            bkey = info["boundKey"]
+            if bkey == "key.keyboard.unknown" or info["boundModifier"] != "NONE":
+                continue
+            if _is_f3_debug_key(kid):
+                continue
+            by_phys[bkey].append(kid)
+            total_entries[bkey] += 1
+            all_actions[bkey][kid] += 1
+            if _is_vanilla_key(kid):
+                vanilla_entries[bkey] += 1
+            else:
+                mod_entries[bkey] += 1
+                by_phys_mod.add(bkey)
+                mod_actions[bkey][kid] += 1
+
+        if by_phys:
+            packs_with_bound += 1
+        for bkey, kids in by_phys.items():
+            if len(kids) > 1:
+                conflict_packs[bkey] += 1
+        for bkey in by_phys_mod:
+            mod_packs[bkey] += 1
+
+    top_contested = [
+        {
+            "boundKey": bkey,
+            "mod_entries": cnt,
+            "mod_packs": mod_packs[bkey],
+            "conflict_packs": conflict_packs[bkey],
+            "top_mod_actions": [{"id": k, "packs": c} for k, c in mod_actions[bkey].most_common(4)],
+        }
+        for bkey, cnt in mod_entries.most_common(20)
+    ]
+
+    core_breakdown = [
+        {
+            "boundKey": bkey,
+            "total_entries": total_entries[bkey],
+            "vanilla_entries": vanilla_entries[bkey],
+            "mod_entries": mod_entries[bkey],
+            "conflict_packs": conflict_packs[bkey],
+            "top_actions": [{"id": k, "packs": c} for k, c in all_actions[bkey].most_common(5)],
+        }
+        for bkey in CORE_PHYSICAL_KEYS
+    ]
+
+    low_supply = [
+        {
+            "boundKey": bkey,
+            "mod_entries": mod_entries[bkey],
+            "total_entries": total_entries[bkey],
+            "mod_packs": mod_packs[bkey],
+        }
+        for bkey in sorted(
+            SUPPLY_CANDIDATE_KEYS,
+            key=lambda k: (mod_entries[k], total_entries[k], k),
+        )[:15]
+    ]
+
+    return {
+        "f3_debug_entries_excluded": f3_debug_entries_excluded,
+        "packs_with_bound_non_modifier_keys": packs_with_bound,
+        "top_contested_mod_keys": top_contested,
+        "core_physical_keys": core_breakdown,
+        "low_contention_supply_keys": low_supply,
+    }
+
+
 def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
     status_counts: Counter[str] = Counter()
     inspection_mode_counts: Counter[str] = Counter()
@@ -514,6 +664,7 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
     key_unbound: Counter[str] = Counter()
     key_mod_bound: Counter[str] = Counter()
     residual_conflicts: Counter[tuple[str, str]] = Counter()
+    f3_debug_entries_excluded = 0
     non_key_prefix: Counter[str] = Counter()
     scancode_count = 0
     mouse_count = 0
@@ -568,7 +719,10 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
                 total_unbound += 1
                 key_unbound[kid] += 1
             else:
-                pack_pairs[(bkey, bmod)].append(kid)
+                if _is_f3_debug_key(kid):
+                    f3_debug_entries_excluded += 1
+                else:
+                    pack_pairs[(bkey, bmod)].append(kid)
                 if bmod != "NONE":
                     key_mod_bound[kid] += 1
 
@@ -620,6 +774,7 @@ def _aggregate_slice(packs: list[dict[str, Any]]) -> dict[str, Any]:
             {"boundKey": pair[0], "boundModifier": pair[1], "pack_count": cnt}
             for pair, cnt in residual_conflicts.most_common(15)
         ],
+        "physical_key_stats": _compute_physical_key_stats(packs, f3_debug_entries_excluded),
         "key_id_format_stats": {
             "non_key_prefix_entries": sum(non_key_prefix.values()),
             "top_non_key_prefixes": dict(non_key_prefix.most_common(15)),
@@ -727,6 +882,21 @@ def _print_summary(report: dict[str, Any]) -> None:
         for item in stats["top_most_mentioned_non_vanilla_keys"][:10]:
             print(
                 f"  {item['id']}: packs={item['packs']} (unbound={item['unbound_packs']})"
+            )
+        pstats = stats.get("physical_key_stats", {})
+        print(
+            f"Physical key stats (f3_debug_excluded={pstats.get('f3_debug_entries_excluded', 0)}):"
+        )
+        for item in pstats.get("top_contested_mod_keys", [])[:10]:
+            print(
+                f"  {item['boundKey']}: mod_entries={item['mod_entries']} "
+                f"mod_packs={item['mod_packs']} conflict_packs={item['conflict_packs']}"
+            )
+        print("Low-contention supply keys:")
+        for item in pstats.get("low_contention_supply_keys", [])[:8]:
+            print(
+                f"  {item['boundKey']}: mod_entries={item['mod_entries']} "
+                f"total_entries={item['total_entries']}"
             )
 
 
