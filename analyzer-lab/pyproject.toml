@@ -1,7 +1,7 @@
 [project]
 name = "keyloom-analyzer-lab"
 version = "0.1.0"
-description = "Offline time-slice analysis, cross-pack prior distillation, and lightweight ML training for KeyLoom."
+description = "Offline time-slice analysis, cross-pack prior aggregation, and lightweight ML training for KeyLoom."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

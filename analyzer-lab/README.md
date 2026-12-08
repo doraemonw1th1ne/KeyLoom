@@ -1,6 +1,6 @@
 # KeyLoom: Analyzer Lab
 
-Offline analysis, cross-pack prior distillation, and lightweight ML training toolkit for KeyLoom.
+Offline analysis, cross-pack prior aggregation, and lightweight ML training toolkit for KeyLoom.
 
 ## Quickstart (with `uv`)
 
@@ -23,4 +23,4 @@ python -m keyloom_lab --version
 - `src/keyloom_lab/` — Python package for slice parsing, heat/burst analysis, and prior export.
 - `tests/` — Schema contract and pipeline unit tests.
 - `data/` — Local raw `.jsonl` session files from `KeyLoom: Sampler` (**gitignored**; never committed).
-- `artifacts/` — Lightweight distilled outputs (`known_priors.json`, `fallback_model.json`) bundled into `KeyLoom: AutoBind`.
+- `artifacts/` — Lightweight exported model artifacts (`known_priors.json`, `fallback_model.json`) bundled into `KeyLoom: AutoBind`.

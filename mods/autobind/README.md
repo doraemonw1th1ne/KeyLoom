@@ -1,7 +1,7 @@
 # KeyLoom: AutoBind
 
-Modern client-side Minecraft keybind management mod featuring:
+Client-side Minecraft keybind management mod:
 - Virtual keyboard UI with conflict, category, and unbound filtering
 - Dual-mode radial menus (conflict-triggered & custom groups)
-- Smart constraint-based conflict solver with undo snapshots
+- Constraint-based keybind conflict solver with snapshot undo
 - Pure JSON preset import/export and modpack default export support

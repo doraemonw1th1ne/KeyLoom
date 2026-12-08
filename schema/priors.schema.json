@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/doraemonw1th1ne/KeyLoom/schema/priors.schema.json",
-  "title": "KeyLoom Distilled Cross-Pack Priors",
-  "description": "Distilled intrinsic KeyMapping profiles (keyed directly by canonical translation key id, not modId:id) and archetype co-occurrence/mutual-exclusion matrix exported by Analyzer Lab.",
+  "title": "KeyLoom Aggregated Cross-Pack Priors",
+  "description": "Aggregated intrinsic KeyMapping profiles (keyed directly by canonical translation key id, not modId:id) and archetype co-occurrence/mutual-exclusion matrix exported by Analyzer Lab.",
   "type": "object",
   "additionalProperties": false,
   "required": [

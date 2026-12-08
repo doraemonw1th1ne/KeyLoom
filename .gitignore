@@ -29,12 +29,13 @@ venv/
 dist/
 *.egg-info/
 
-# --- KeyLoom Local Raw Sampling Data ---
-# Never commit raw .jsonl session logs from players or modpacks
+# --- KeyLoom Local Raw Sampling & Corpus Data ---
+# Never commit raw .jsonl sessions, downloaded .mrpack archives, or third-party pack overrides
 analyzer-lab/data/*
 !analyzer-lab/data/.gitkeep
 !analyzer-lab/data/README.md
 *.jsonl
+*.mrpack
 !schema/examples/*.jsonl
 !analyzer-lab/tests/fixtures/*.jsonl
 

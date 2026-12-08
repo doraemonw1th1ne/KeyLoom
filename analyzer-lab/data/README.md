@@ -1,5 +1,7 @@
-# Local Raw Sampling Data
+# Local Raw Sampling & Corpus Data
 
-Place raw `.jsonl` session files exported by `KeyLoom: Sampler` in this directory for offline analysis.
+Place raw local files in this directory for offline analysis:
+- Raw `.jsonl` session logs exported by `KeyLoom: Sampler`
+- Downloaded `.mrpack` / `.zip` modpack archives and Modrinth/CurseForge API caches (e.g., `modrinth_neoforge/`)
 
-All `.jsonl` files in this directory are ignored by Git (`.gitignore`) so large or private player session logs are never committed to the code repository.
+All files and subdirectories under `analyzer-lab/data/` (except this `README.md` and `.gitkeep`) and all `*.mrpack` / `*.jsonl` files are ignored by Git (`.gitignore`) so large archives and third-party modpack overrides are never committed to the repository.

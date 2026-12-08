@@ -1,10 +1,10 @@
-# KeyLoom Architecture Blueprint
+# KeyLoom Architecture
 
-KeyLoom separates **data collection**, **offline knowledge distillation**, **combinatorial layout solving**, and **in-game interaction** into four cleanly decoupled layers.
+KeyLoom separates **data collection**, **offline statistical aggregation and model training**, **combinatorial layout solving**, and **in-game interaction** into four cleanly decoupled layers.
 
 ## 1. Local Time-Slice Sampling (`KeyLoom: Sampler`)
 
-To prevent "global average dilution" (e.g., late-game combat mods being diluted by dozens of hours of early-game building), `KeyLoom: Sampler` records **time-sliced activity buckets** rather than flat session totals:
+To prevent temporal dilution from global averaging (e.g., late-game combat mods being diluted by dozens of hours of early-game building), `KeyLoom: Sampler` records **time-sliced activity buckets** rather than flat session totals:
 
 - **Duck Interface + Read-Only Mixin on `KeyMapping`**:
   - Hooks `consumeClick()`, `isDown()` / `setDown()`, and `matches()` / `matchesMouse()` using primitive counters with zero per-tick object allocations.
@@ -36,8 +36,8 @@ Why **Traditional ML + Combinatorial Optimization + EMA Smoothing** instead of d
 
   `weight_final = (1 - alpha) * prior_cross_pack + alpha * observed_local`
 
-## 4. Modern Interaction Layer (`KeyLoom: AutoBind`)
+## 4. Client UI & Input Layer (`KeyLoom: AutoBind`)
 
-- **Modernized Keybind Screen**: Search, conflict/unbound filtering, category grouping, virtual keyboard heatmap, and undo/snapshot safety.
-- **Dual-Mode Radial Engine**: Supports both conflict-triggered wheels and custom grouped wheels, handling pulse (`consumeClick`), hold-to-toggle (`isDown`), and direct key-event matching (`matches`).
-- **Clean Config Portability**: Exports and imports pure JSON keybind + wheel presets with mod filtering and diff previews (including modpack default export compatibility).
+- **Keybind Management Screen**: Search, conflict/unbound filtering, category grouping, virtual keyboard heatmap, and undo/snapshot safety.
+- **Dual-Mode Radial Menu**: Supports both conflict-triggered wheels and custom grouped wheels, handling pulse (`consumeClick`), hold-to-toggle (`isDown`), and direct key-event matching (`matches`).
+- **JSON Preset Serialization**: Exports and imports pure JSON keybind + wheel presets with mod filtering and diff previews (including modpack default export compatibility).

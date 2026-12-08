@@ -1,0 +1,161 @@
+"""Offline unit tests for .mrpack inspection and corpus aggregation."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from keyloom_lab.corpus.modrinth import (
+    RemoteRangeFile,
+    aggregate_corpus,
+    inspect_mrpack,
+    inspect_mrpack_zip,
+)
+
+
+def _build_synthetic_mrpack(path: Path, files: dict[str, str]) -> None:
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for entry_name, content in files.items():
+            zf.writestr(entry_name, content)
+
+
+class ModrinthCorpusTests(unittest.TestCase):
+    """Verify .mrpack archive parsing and Top-K corpus aggregation."""
+
+    def test_inspect_mrpack_handles_overrides_yosbr_and_defaultoptions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            pack1 = tmp / "pack1.mrpack"
+            pack2 = tmp / "pack2.mrpack"
+
+            _build_synthetic_mrpack(
+                pack1,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {
+                            "dependencies": {"minecraft": "1.21.1", "neoforge": "21.1.200"},
+                            "files": [
+                                {"path": "mods/create.jar"},
+                                {"path": "mods/tacz.jar"},
+                                {"path": "resourcepacks/foo.zip"},
+                            ],
+                        }
+                    ),
+                    "overrides/options.txt": "\n".join(
+                        [
+                            "key_key.attack:key.mouse.left",
+                            "key_key.tacz.reload.desc:key.keyboard.r",
+                            "key_gui.xaero_enlarge_map:key.keyboard.unknown",
+                        ]
+                    ),
+                    "overrides/config/yosbr/options.txt": "\n".join(
+                        [
+                            "key_key.tacz.reload.desc:key.keyboard.r",
+                            "key_key.jei.showRecipe:key.keyboard.r",
+                            "key_key.jei.maxTransferRecipeBookmark:key.mouse.left:CONTROL",
+                        ]
+                    ),
+                    "overrides/config/controlling-client.toml": "# config",
+                },
+            )
+
+            _build_synthetic_mrpack(
+                pack2,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {
+                            "dependencies": {"minecraft": "1.21.1", "neoforge": "21.1.210"},
+                            "files": [{"path": "mods/jei.jar"}],
+                        }
+                    ),
+                    "client-overrides/defaultoptions/keybindings.txt": "\n".join(
+                        [
+                            "key_gui.xaero_enlarge_map:key.keyboard.unknown",
+                            "key_key.jei.showRecipe:key.keyboard.u:SHIFT",
+                        ]
+                    ),
+                    "overrides/config/keybindsgalore.json": "{}",
+                },
+            )
+
+            res1 = inspect_mrpack(pack1)
+            self.assertEqual(res1["mc_version"], "1.21.1")
+            self.assertEqual(res1["neoforge_version"], "21.1.200")
+            self.assertEqual(res1["mod_file_count"], 2)
+            self.assertEqual(res1["override_mechanisms"], ["options.txt", "yosbr"])
+            self.assertEqual(res1["total_keys"], 5)
+            self.assertEqual(res1["unbound_keys"], 1)
+            self.assertEqual(res1["conflict_pairs_count"], 1)  # key.keyboard.r has 2 actions
+            self.assertIn("controlling", res1["keybind_configs_found"])
+            self.assertIn("yosbr", res1["keybind_configs_found"])
+
+            res2 = inspect_mrpack(pack2)
+            self.assertEqual(res2["override_mechanisms"], ["defaultoptions"])
+            self.assertEqual(res2["modifier_counts"], {"NONE": 1, "SHIFT": 1})
+            self.assertIn("keybindsgalore", res2["keybind_configs_found"])
+
+            agg = aggregate_corpus(
+                [
+                    {"status": "analyzed", **res1},
+                    {"status": "analyzed", **res2},
+                ],
+                cutoffs=(1, 2),
+            )
+            top1 = agg["top_1"]
+            top2 = agg["top_2"]
+            self.assertEqual(top1["pack_count"], 1)
+            self.assertEqual(top2["pack_count"], 2)
+            self.assertEqual(top2["packs_with_key_overrides"], 2)
+            self.assertEqual(top2["unique_keys_seen"], 5)
+            self.assertEqual(top2["total_unbound_entries"], 2)
+
+            unbound_map = {item["id"]: item for item in top2["top_unbound_keys"]}
+            self.assertEqual(unbound_map["gui.xaero_enlarge_map"]["unbound_packs"], 2)
+            self.assertEqual(unbound_map["gui.xaero_enlarge_map"]["unbound_rate"], 1.0)
+
+    def test_remote_range_file_matches_local_inspect_mrpack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pack_path = Path(tmpdir) / "large-pack.mrpack"
+            _build_synthetic_mrpack(
+                pack_path,
+                {
+                    "modrinth.index.json": json.dumps(
+                        {
+                            "dependencies": {"minecraft": "1.21.1", "neoforge": "21.1.250"},
+                            "files": [{"path": "mods/create.jar"}],
+                        }
+                    ),
+                    "overrides/resourcepacks/big_dummy.bin": "X" * 120000,
+                    "overrides/options.txt": (
+                        "key_key.attack:key.mouse.left\n"
+                        "key_key.jei.showRecipe:key.keyboard.r:SHIFT\n"
+                        "key_key.modernfix.config:key.keyboard.unknown\n"
+                    ),
+                    "overrides/config/yosbr/options.txt": "key_key.modernfix.config:key.keyboard.unknown\n",
+                },
+            )
+            local_res = inspect_mrpack(pack_path)
+            raw_bytes = pack_path.read_bytes()
+
+            range_calls: list[tuple[int, int]] = []
+
+            def fake_fetch(start: int, end: int) -> bytes:
+                range_calls.append((start, end))
+                return raw_bytes[start : end + 1]
+
+            rf = RemoteRangeFile(len(raw_bytes), fake_fetch, prefetch_bytes=4096)
+            try:
+                with zipfile.ZipFile(rf, "r") as zf:
+                    remote_res = inspect_mrpack_zip(zf)
+            finally:
+                rf.close()
+
+            self.assertEqual(remote_res, local_res)
+            self.assertLessEqual(len(range_calls), 6)
+
+
+if __name__ == "__main__":
+    unittest.main()
