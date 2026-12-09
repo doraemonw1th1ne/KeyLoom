@@ -36,7 +36,7 @@
 
 - `/keyloom status` — 查看当前采样会话状态、已注册按键数、当前时间片计时与完整 `.jsonl` 输出路径。
 - `/keyloom top [limit]` — 查看本局累计触发次数排名前 `N` 的 `KeyMapping` ID。
-- `/keyloom flush` — 立即将当前时间片桶刷盘。
+- `/keyloom flush` — 立即将当前时间片数据写入磁盘文件。
 - `/keyloom open` — 在文件资源管理器中打开 `<gameDir>/keyloom/sessions/`。
 
 ## 从仓库根目录构建
