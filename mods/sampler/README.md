@@ -1,14 +1,28 @@
 # KeyLoom: Sampler
 
+> **Language**: English | [中文](README_zh.md)
+
 Lightweight, client-side only Minecraft mod for **local time-slice sampling** of `KeyMapping` activity (V0.1 implemented for **Minecraft `1.21.1` NeoForge** under `neoforge/`).
 
 - **Zero Dependencies**: Bundles `:shared-core` directly into the output JAR (`keyloom-sampler-neoforge-*.jar`); drop it directly into `mods/`.
+- **Zero Keybind Registration**: Registers no `KeyMapping` entries (`RegisterKeyMappingsEvent` is unused), adds zero entries to the Controls screen, and never occupies or competes for physical keys.
 - **Read-Only Instrumentation**: Uses a Mixin Duck Interface (`KeyMappingStats`) on `KeyMapping` and `Options.save()` without canceling or mutating vanilla/mod keybind execution.
-- **Crash-Safe Local Output**: Writes compact `manifest`, `slice` (every `120s` of active unpaused gameplay), and `rebind` JSONL records to `<gameDir>/keyloom/sessions/` with zero network access.
+
+## Local Storage & Privacy
+
+`KeyLoom: Sampler` performs **zero network I/O**, registers no custom packet channels, and never reads Mojang account UUIDs, usernames, chat messages, or raw keystrokes outside bound `KeyMapping` counters.
+
+All output files are written under the Minecraft instance directory (`<gameDir>`, resolved via `FMLPaths.GAMEDIR` — alongside `mods/`, `config/`, and `saves/`, inside `.minecraft/` or your launcher's per-pack isolated instance folder):
+
+- **Session `.jsonl` logs**: `<gameDir>/keyloom/sessions/session-<UTC yyyyMMdd-HHmmss>-<sessionId-prefix8>.jsonl`
+  - Written immediately upon world join (`manifest` record), appended & flushed every **`120s`** of unpaused active gameplay (`slice`), upon `/keyloom flush` or world exit (partial `slice`), and on keybind commits (`rebind`).
+- **Local anonymous ID**: `<gameDir>/keyloom/player_id.txt` (randomly generated local UUID v4).
+
+Quick locate in-game: run `/keyloom open` to open `<gameDir>/keyloom/sessions/` in your OS file explorer, or `/keyloom status` to print the active session file path.
 
 ## In-Game Client Commands
 
-- `/keyloom status` — Show current session status, registered key count, active slice timer, and output file path.
+- `/keyloom status` — Show current session status, registered key count, active slice timer, and the active `.jsonl` file path.
 - `/keyloom top [limit]` — List top triggered `KeyMapping` IDs in the current session.
 - `/keyloom flush` — Immediately flush the current time-slice bucket to disk.
 - `/keyloom open` — Open `<gameDir>/keyloom/sessions/` in the OS file explorer.
