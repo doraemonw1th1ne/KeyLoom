@@ -8,9 +8,9 @@ Lightweight, client-side only Minecraft mod for **local time-slice sampling** of
 - **Zero Keybind Registration**: Registers no `KeyMapping` entries (`RegisterKeyMappingsEvent` is unused), adds zero entries to the Controls screen, and never occupies or competes for physical keys.
 - **Read-Only Instrumentation**: Uses a Mixin Duck Interface (`KeyMappingStats`) on `KeyMapping` and `Options.save()` without canceling or mutating vanilla/mod keybind execution.
 
-## Local Storage & Privacy
+## Local Storage & Data Scope
 
-`KeyLoom: Sampler` performs **zero network I/O**, registers no custom packet channels, and never reads Mojang account UUIDs, usernames, chat messages, or raw keystrokes outside bound `KeyMapping` counters.
+`KeyLoom: Sampler` runs **completely offline** (zero network I/O, no custom packet channels) and only counts triggers on registered `KeyMapping` entries—it never reads Mojang account UUIDs, usernames, chat messages, or raw unmapped keystrokes.
 
 All output files are written under the Minecraft instance directory (`<gameDir>`, resolved via `FMLPaths.GAMEDIR` — alongside `mods/`, `config/`, and `saves/`, inside `.minecraft/` or your launcher's per-pack isolated instance folder):
 

@@ -8,9 +8,9 @@
 - **零新增 Keybind**：不监听 `RegisterKeyMappingsEvent`、不注册任何 `KeyMapping`，不会在游戏「按键绑定」设置中增加任何条目，也不会与任何模组争夺物理键位。
 - **只读插桩**：通过 `KeyMappingStats`（`Duck Interface`）与 `Mixin` 只读挂钩 `KeyMapping` 及 `Options.save()`，绝不取消或改写原有按键行为。
 
-## 本地存储位置与隐私边界
+## 本地存储与数据采集范围
 
-`KeyLoom: Sampler` **严格零联网**（无网络 I/O、不注册自定义发包通道），不读取 Mojang 账户 UUID 或玩家用户名，也绝不捕获聊天文本或未绑定的裸键盘字符序列。
+`KeyLoom: Sampler` **完全离线运行**（无网络 I/O、不注册自定义网络包通道），仅统计已注册 `KeyMapping` 的触发计数，不读取 Mojang 账户 UUID 或玩家用户名，也绝不捕获聊天文本或未绑定的裸键盘输入事件。
 
 所有输出文件均保存在当前游戏实例根目录 `<gameDir>` 下（由 `FMLPaths.GAMEDIR` 定位，即与 `mods/`、`config/`、`saves/` 同级的 `.minecraft` 或启动器版本/整合包隔离目录）：
 
