@@ -28,6 +28,10 @@ Cross-pack transfer operates in three progressive tiers:
 2. **Zero-Shot Fallback Model (`fallback_model.json`)**: Lightweight supervised ML (TF-IDF / token features + default key ergonomics + loader context) exported as compact weights for unseen mods or keys lacking `en_us` localization.
 3. **Archetype Co-Occurrence & Mutual-Exclusion Matrix**: Summarizes slice co-occurrence at the functional archetype level (`COMBAT_ACTIVE`, `BUILDING_TECH`, `EXPLORATION_NAV`, `INVENTORY_GUI`, `SOCIAL_COMM`, `SYSTEM_CONFIG`, `MOVEMENT_CORE`), enabling safe context-aware sharing and radial clustering.
 
+### Planned Enhancements (TODO)
+
+- [ ] **Modpack Genre & Tag Ingestion (Offline-Only)**: Extract Modrinth `display_categories` and `categories` from cached `search_*.json` corpus metadata inside `analyzer-lab` (keeping [`manifest.schema.json`](../schema/manifest.schema.json) decoupled from external store tags to prevent training-serving skew). Use tags offline for: (1) weak-supervision / PMI signals to bootstrap `archetype` labels in `fallback_model.json`; (2) stratifying `optimization`/`lightweight` packs out of heavy-modpack conflict statistics; (3) Leave-One-Genre-Out offline validation splits; and (4) optional offline distillation of a zero-network `mods -> pack_archetype` classifier.
+
 ## 3. Constraint Optimization Solver & Local Adaptation (`mods/shared-core`)
 
 Why **Traditional ML + Combinatorial Optimization + EMA Smoothing** instead of deep neural networks or reinforcement learning:

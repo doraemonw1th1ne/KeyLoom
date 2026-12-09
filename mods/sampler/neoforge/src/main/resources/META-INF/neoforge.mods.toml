@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+issueTrackerURL="https://github.com/doraemonw1th1ne/KeyLoom/issues"
+
+[[mods]]
+modId="keyloom_sampler"
+version="${version}"
+displayName="KeyLoom: Sampler"
+authors="KeyLoom Contributors"
+description='''
+Lightweight, client-side only local KeyMapping time-slice sampler for KeyLoom.
+Zero network I/O, zero dependencies, read-only instrumentation, and crash-safe local JSONL logs.
+'''
+
+[[mixins]]
+config="keyloom_sampler.mixins.json"
+
+[[dependencies.keyloom_sampler]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.keyloom_sampler]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="CLIENT"

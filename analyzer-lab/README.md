@@ -24,3 +24,7 @@ python -m keyloom_lab --version
 - `tests/` — Schema contract and pipeline unit tests.
 - `data/` — Local raw `.jsonl` session files from `KeyLoom: Sampler` (**gitignored**; never committed).
 - `artifacts/` — Lightweight exported model artifacts (`known_priors.json`, `fallback_model.json`) bundled into `KeyLoom: AutoBind`.
+
+## TODO
+
+- [ ] Passthrough cached Modrinth `display_categories` and `categories` in `keyloom_lab.corpus.modrinth` and evaluate genre-stratified conflict rates plus `key_id × tag` PMI signals for weak-supervision `archetype` labeling.

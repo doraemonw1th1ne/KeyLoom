@@ -1,9 +1,13 @@
 plugins {
-    id 'java'
+    id 'base'
 }
 
 version = findProperty('sampler_version') ?: '0.1.0-SNAPSHOT'
 
-dependencies {
-    implementation project(':shared-core')
+tasks.named('check') {
+    dependsOn(':shared-core:check', ':sampler:neoforge:check')
+}
+
+tasks.named('build') {
+    dependsOn(':shared-core:build', ':sampler:neoforge:build')
 }

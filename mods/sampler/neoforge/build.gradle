@@ -1,0 +1,54 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.140'
+}
+
+base {
+    archivesName = 'keyloom-sampler-neoforge'
+}
+
+version = findProperty('sampler_version') ?: '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of((findProperty('java_version') ?: '21') as int)
+    }
+}
+
+neoForge {
+    version = findProperty('neoforge_version')
+
+    runs {
+        client {
+            client()
+        }
+    }
+
+    mods {
+        keyloom_sampler {
+            sourceSet(sourceSets.main)
+            sourceSet(project(':shared-core').sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    implementation project(':shared-core')
+}
+
+tasks.named('jar', Jar) {
+    dependsOn(':shared-core:classes')
+    from(project(':shared-core').sourceSets.main.output)
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+        version          : project.version.toString(),
+        minecraft_version: findProperty('minecraft_version'),
+        neoforge_version : findProperty('neoforge_version')
+    ]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand replaceProperties
+    }
+}

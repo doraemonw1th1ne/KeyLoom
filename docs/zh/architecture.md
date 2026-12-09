@@ -28,6 +28,10 @@ KeyLoom 在架构上**将行为画像预测与物理键位分配解耦**：
 2. **零样本静态特征回退模型（`fallback_model.json`）**：针对未见过的新模组或缺少 `en_us` 译文的按键，基于 `TF-IDF` / 词法特征、作者默认键区位及加载器上下文训练轻量监督模型并导出紧凑权重。
 3. **功能原型（Archetype）共现与互斥矩阵**：在 `COMBAT_ACTIVE`、`BUILDING_TECH`、`EXPLORATION_NAV`、`INVENTORY_GUI`、`SOCIAL_COMM`、`SYSTEM_CONFIG`、`MOVEMENT_CORE` 等功能原型层级汇总时间片共现关系，支持跨模组互斥工况复用与轮盘聚类。
 
+### 后续待办（TODO）
+
+- [ ] **离线语料补充整合包类型与 TAG（仅限离线层）**：在 `analyzer-lab` 中直接复用已缓存的 `search_*.json` 语料元数据，透传 Modrinth `display_categories` 与 `categories`（保持与 [`manifest.schema.json`](../../schema/manifest.schema.json) 解耦，避免线上缺乏外部商店标签导致 Training-Serving Skew）。离线用途包括：① 作为 `archetype` 弱监督与 `key_id × tag` PMI 关联特征辅助训练 `fallback_model.json`；② 将 `optimization`/`lightweight` 纯优化包与重度整合包冲突统计分层去偏；③ 支持 Leave-One-Genre-Out 离线泛化验证划分；④ 离线蒸馏零网络 `mods -> pack_archetype` 轻量推断器。
+
 ## 3. 约束优化求解器与本地自适应（`mods/shared-core`）
 
 选用**传统轻量机器学习 + 组合优化 + 指数移动平均（EMA）平滑**而非深度神经网络或强化学习（RL）的工程依据：

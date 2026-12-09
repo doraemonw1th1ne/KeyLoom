@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.doraemonw1th1ne.keyloom.sampler.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8.5",
+  "client": [
+    "KeyMappingMixin",
+    "OptionsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
