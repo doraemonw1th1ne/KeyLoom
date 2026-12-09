@@ -4,10 +4,37 @@ plugins {
 
 version = findProperty('sampler_version') ?: '0.1.0-SNAPSHOT'
 
+def collectJars = tasks.register('collectJars', Sync) {
+    dependsOn(
+        ':sampler:neoforge:jar',
+        ':sampler:forge:jar',
+        ':sampler:fabric:v1_21_1:remapJar',
+        ':sampler:fabric:v1_20_1:remapJar'
+    )
+    from(project(':sampler:neoforge').tasks.named('jar', Jar).flatMap { it.archiveFile })
+    from(project(':sampler:forge').tasks.named('jar', Jar).flatMap { it.archiveFile })
+    from(project(':sampler:fabric:v1_21_1').tasks.named('remapJar').flatMap { it.archiveFile })
+    from(project(':sampler:fabric:v1_20_1').tasks.named('remapJar').flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir('dist'))
+}
+
 tasks.named('check') {
-    dependsOn(':shared-core:check', ':sampler:neoforge:check')
+    dependsOn(
+        ':shared-core:check',
+        ':sampler:neoforge:check',
+        ':sampler:forge:check',
+        ':sampler:fabric:v1_21_1:check',
+        ':sampler:fabric:v1_20_1:check'
+    )
 }
 
 tasks.named('build') {
-    dependsOn(':shared-core:build', ':sampler:neoforge:build')
+    dependsOn(
+        ':shared-core:build',
+        ':sampler:neoforge:build',
+        ':sampler:forge:build',
+        ':sampler:fabric:v1_21_1:build',
+        ':sampler:fabric:v1_20_1:build',
+        collectJars
+    )
 }

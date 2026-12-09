@@ -6,6 +6,10 @@ pluginManagement {
             name = 'NeoForged'
             url = 'https://maven.neoforged.net/releases'
         }
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
     }
 }
 
@@ -15,4 +19,10 @@ plugins {
 
 rootProject.name = 'keyloom-mods'
 
-include 'shared-core', 'sampler', 'sampler:neoforge', 'autobind'
+include 'shared-core',
+        'sampler',
+        'sampler:neoforge',
+        'sampler:forge',
+        'sampler:fabric:v1_21_1',
+        'sampler:fabric:v1_20_1',
+        'autobind'

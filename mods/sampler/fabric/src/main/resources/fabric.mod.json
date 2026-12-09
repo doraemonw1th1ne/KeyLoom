@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "keyloom_sampler",
+  "version": "${version}",
+  "name": "KeyLoom: Sampler",
+  "description": "Lightweight, client-side only local KeyMapping time-slice sampler for KeyLoom. Completely offline, zero keybind registration, read-only Mixin instrumentation, and crash-safe local JSONL logs.",
+  "authors": [
+    "KeyLoom Contributors"
+  ],
+  "contact": {
+    "homepage": "https://github.com/doraemonw1th1ne/KeyLoom",
+    "sources": "https://github.com/doraemonw1th1ne/KeyLoom",
+    "issues": "https://github.com/doraemonw1th1ne/KeyLoom/issues"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "io.github.doraemonw1th1ne.keyloom.sampler.fabric.KeyLoomSamplerFabricMod"
+    ]
+  },
+  "mixins": [
+    "keyloom_sampler.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java_major}"
+  },
+  "suggests": {
+    "fabric-api": "*"
+  }
+}

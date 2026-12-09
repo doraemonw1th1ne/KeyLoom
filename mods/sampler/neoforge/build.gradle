@@ -4,7 +4,7 @@ plugins {
 }
 
 base {
-    archivesName = 'keyloom-sampler-neoforge'
+    archivesName = 'keyloom-sampler-neoforge-1.21.1'
 }
 
 version = findProperty('sampler_version') ?: '0.1.0-SNAPSHOT'

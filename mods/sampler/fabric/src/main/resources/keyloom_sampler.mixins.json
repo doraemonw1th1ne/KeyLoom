@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "io.github.doraemonw1th1ne.keyloom.sampler.fabric.mixin",
+  "compatibilityLevel": "JAVA_${java_major}",
+  "client": [
+    "KeyMappingMixin",
+    "OptionsMixin",
+    "MinecraftMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

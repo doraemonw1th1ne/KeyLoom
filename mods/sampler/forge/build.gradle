@@ -1,0 +1,61 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.140'
+}
+
+base {
+    archivesName = 'keyloom-sampler-forge-1.20.1'
+}
+
+version = findProperty('sampler_version') ?: '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+legacyForge {
+    version = findProperty('forge_1_20_1_version')
+
+    runs {
+        client {
+            client()
+        }
+    }
+
+    mods {
+        keyloom_sampler {
+            sourceSet(sourceSets.main)
+            sourceSet(project(':shared-core').sourceSets.main)
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'keyloom_sampler.refmap.json'
+    config 'keyloom_sampler.mixins.json'
+}
+
+dependencies {
+    implementation project(':shared-core')
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('jar', Jar) {
+    dependsOn(':shared-core:classes')
+    from(project(':shared-core').sourceSets.main.output)
+    manifest.attributes([
+        'MixinConfigs': 'keyloom_sampler.mixins.json'
+    ])
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+        version: project.version.toString()
+    ]
+    inputs.properties replaceProperties
+    filesMatching('META-INF/mods.toml') {
+        expand replaceProperties
+    }
+}

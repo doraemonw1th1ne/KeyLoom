@@ -15,10 +15,17 @@ body:
     attributes:
       label: Mod Loader
       options:
-        - Fabric
         - NeoForge
         - Forge
+        - Fabric
         - Quilt
+    validations:
+      required: true
+  - type: input
+    id: jar_file
+    attributes:
+      label: Sampler JAR File Name
+      placeholder: e.g. keyloom-sampler-forge-1.20.1-0.1.0.jar
     validations:
       required: true
   - type: input
@@ -36,6 +43,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs / Sample Context
-      description: Paste any relevant latest.log excerpts or Mixin conflict details (do not paste private tokens).
+      label: Logs / `/keyloom status` Output
+      description: Paste relevant latest.log excerpts, `/keyloom status` output, or Mixin conflict details (do not paste private tokens or full player session logs unless redacted).
       render: text
