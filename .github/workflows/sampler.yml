@@ -1,5 +1,8 @@
 name: KeyLoom Sampler CI
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main]
@@ -8,6 +11,9 @@ on:
     paths:
       - 'mods/shared-core/**'
       - 'mods/sampler/**'
+      - 'mods/gradle/**'
+      - 'mods/gradlew'
+      - 'mods/gradlew.bat'
       - 'schema/**'
       - 'mods/build.gradle'
       - 'mods/settings.gradle'
@@ -17,6 +23,9 @@ on:
     paths:
       - 'mods/shared-core/**'
       - 'mods/sampler/**'
+      - 'mods/gradle/**'
+      - 'mods/gradlew'
+      - 'mods/gradlew.bat'
       - 'schema/**'
       - 'mods/build.gradle'
       - 'mods/settings.gradle'
@@ -36,7 +45,7 @@ jobs:
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "Gradle wrapper not yet bootstrapped under mods/; skipping Java build on skeleton."
+            echo "Gradle wrapper not yet bootstrapped under mods/; skipping Java build."
           fi
 
       - name: Set up Java 21
@@ -47,9 +56,85 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
-      - name: Build KeyLoom Sampler
+      - name: Resolve build version
+        id: meta
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            ver="${GITHUB_REF_NAME#sampler/v}"
+            echo "version=${ver}" >> "$GITHUB_OUTPUT"
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+            if [[ "${ver}" == *-* ]]; then
+              echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "version=" >> "$GITHUB_OUTPUT"
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build & test KeyLoom Sampler
         if: steps.gradlew.outputs.exists == 'true'
         working-directory: mods
         run: |
           chmod +x gradlew
-          ./gradlew :sampler:build
+          if [ -n "${{ steps.meta.outputs.version }}" ]; then
+            ./gradlew :shared-core:test :sampler:build -Psampler_version="${{ steps.meta.outputs.version }}"
+          else
+            ./gradlew :shared-core:test :sampler:build
+          fi
+
+      - name: Cross-validate Java JSONL output against V1 schemas
+        if: steps.gradlew.outputs.exists == 'true'
+        env:
+          PYTHONPATH: analyzer-lab/src:analyzer-lab/tests
+        run: |
+          python3 - <<'PY'
+          import json
+          from test_schema_examples import validate_instance
+
+          with open('mods/shared-core/build/test-output/generated-session.jsonl', encoding='utf-8') as f:
+              lines = [line.strip() for line in f if line.strip()]
+          assert len(lines) == 3, f'Expected 3 JSONL records, got {len(lines)}'
+          schemas = ['manifest.schema.json', 'slice.schema.json', 'rebind.schema.json']
+          for line, schema_name in zip(lines, schemas):
+              payload = json.loads(line)
+              schema_dict = json.loads(open(f'schema/{schema_name}', encoding='utf-8').read())
+              validate_instance(payload, schema_dict)
+              print(f'Schema PASS: {payload["type"]} -> {schema_name}')
+          PY
+
+      - name: Upload built Sampler JAR artifact
+        if: steps.gradlew.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyloom-sampler-neoforge-${{ steps.meta.outputs.version || 'snapshot' }}
+          path: mods/sampler/neoforge/build/libs/keyloom-sampler-neoforge-*.jar
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on sampler/v* tag
+        if: steps.gradlew.outputs.exists == 'true' && steps.meta.outputs.is_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VER="${{ steps.meta.outputs.version }}"
+          JAR_NAME="keyloom-sampler-neoforge-${VER}.jar"
+          LIBS_DIR="mods/sampler/neoforge/build/libs"
+          test -f "${LIBS_DIR}/${JAR_NAME}"
+          (cd "${LIBS_DIR}" && sha256sum "${JAR_NAME}" > "${JAR_NAME}.sha256")
+          ASSETS=("${LIBS_DIR}/${JAR_NAME}" "${LIBS_DIR}/${JAR_NAME}.sha256")
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ASSETS[@]}" --clobber
+          else
+            PRE_FLAG=""
+            if [ "${{ steps.meta.outputs.is_prerelease }}" = "true" ]; then
+              PRE_FLAG="--prerelease"
+            fi
+            gh release create "${TAG}" "${ASSETS[@]}" \
+              --title "KeyLoom: Sampler v${VER}" \
+              --generate-notes \
+              ${PRE_FLAG}
+          fi
