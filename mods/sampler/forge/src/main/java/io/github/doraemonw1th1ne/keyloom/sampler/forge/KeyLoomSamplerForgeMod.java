@@ -35,7 +35,7 @@ public final class KeyLoomSamplerForgeMod {
         private static void register() {
             MinecraftForge.EVENT_BUS.register(SamplerRuntime.getInstance());
             MinecraftForge.EVENT_BUS.register(ClientCommands.class);
-            LOGGER.info("KeyLoom: Sampler initialized for Forge 1.20.1 (read-only client instrumentation active).");
+            LOGGER.info("KeyLoom: Sampler initialized for Forge / NeoForge 1.20.1 (read-only client instrumentation active).");
         }
     }
 }

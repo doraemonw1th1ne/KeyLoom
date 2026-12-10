@@ -25,7 +25,7 @@ body:
     id: jar_file
     attributes:
       label: Sampler JAR File Name
-      placeholder: e.g. keyloom-sampler-forge-1.20.1-0.1.0.jar
+      placeholder: e.g. keyloom-sampler-forge-neoforge-1.20.1-0.1.1.jar
     validations:
       required: true
   - type: input

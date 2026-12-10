@@ -9,7 +9,7 @@ Lightweight, client-side only Minecraft mod for **local time-slice sampling** of
 | Minecraft | Loader | Output JAR | Required Dependencies |
 | :---: | :---: | :--- | :--- |
 | `1.21.1` | `NeoForge` | `keyloom-sampler-neoforge-1.21.1-<version>.jar` | None (`:shared-core` bundled) |
-| `1.20.1` | `Forge` | `keyloom-sampler-forge-1.20.1-<version>.jar` | None (`:shared-core` bundled) |
+| `1.20.1` | `Forge` / `NeoForge (47.1.x)` | `keyloom-sampler-forge-neoforge-1.20.1-<version>.jar` | None (`:shared-core` bundled, auto-detects `loader`) |
 | `1.21.1` | `Fabric` | `keyloom-sampler-fabric-1.21.1-<version>.jar` | None (`fabric-api` optional, enables `/keyloom` commands) |
 | `1.20.1` | `Fabric` | `keyloom-sampler-fabric-1.20.1-<version>.jar` | None (`fabric-api` optional, enables `/keyloom` commands) |
 

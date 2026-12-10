@@ -10,6 +10,7 @@ import io.github.doraemonw1th1ne.keyloom.core.sampler.OwnerModResolver;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.SharedConstants;
@@ -42,10 +43,14 @@ public final class ManifestScanner {
         List<KeyMappingSnapshot> snapshots = scanKeyMappings(mc, mods, enUs);
 
         String mcVersion = SharedConstants.getCurrentVersion().getName();
+        String loader = detectLoader();
         String loaderVersion = ModList.get()
-            .getModContainerById("forge")
+            .getModContainerById("neoforge")
             .map(c -> c.getModInfo().getVersion().toString())
-            .orElse("unknown");
+            .orElseGet(() -> ModList.get()
+                .getModContainerById("forge")
+                .map(c -> c.getModInfo().getVersion().toString())
+                .orElse("unknown"));
 
         return new ManifestRecord(
             SCHEMA_VERSION,
@@ -54,7 +59,7 @@ public final class ManifestScanner {
             playerId,
             Instant.now().toString(),
             mcVersion,
-            "forge",
+            loader,
             loaderVersion,
             null,
             mods.size(),
@@ -111,6 +116,18 @@ public final class ManifestScanner {
             mods.put(info.getModId(), info.getVersion().toString());
         }
         return mods;
+    }
+
+    private static String detectLoader() {
+        ModList modList = ModList.get();
+        if (modList.isLoaded("neoforge")) {
+            return "neoforge";
+        }
+        return modList.getModContainerById("forge")
+            .map(c -> c.getModInfo().getDisplayName())
+            .filter(name -> name != null && name.toLowerCase(Locale.ROOT).contains("neoforge"))
+            .map(ignored -> "neoforge")
+            .orElse("forge");
     }
 
     private static KeyModifierType mapModifier(KeyModifier modifier) {

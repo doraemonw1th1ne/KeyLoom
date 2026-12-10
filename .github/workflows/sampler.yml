@@ -131,7 +131,7 @@ jobs:
           DIST_DIR="mods/sampler/build/dist"
           EXPECTED=(
             "keyloom-sampler-neoforge-1.21.1-${VER}.jar"
-            "keyloom-sampler-forge-1.20.1-${VER}.jar"
+            "keyloom-sampler-forge-neoforge-1.20.1-${VER}.jar"
             "keyloom-sampler-fabric-1.21.1-${VER}.jar"
             "keyloom-sampler-fabric-1.20.1-${VER}.jar"
           )
@@ -142,8 +142,29 @@ jobs:
           done
           (cd "${DIST_DIR}" && sha256sum "${EXPECTED[@]}" > SHA256SUMS.txt)
           ASSETS+=("${DIST_DIR}/SHA256SUMS.txt")
+          NOTES_FILE="${DIST_DIR}/RELEASE_NOTES.md"
+          cat > "${NOTES_FILE}" <<EOF
+## KeyLoom: Sampler v${VER}
+
+Client-side only, completely offline, zero keybind registration (\`RegisterKeyMappingsEvent\` unused), read-only local time-slice sampler for Minecraft keybinds.
+
+### Download Matrix
+
+| Minecraft | Loader | File | Notes |
+| :---: | :---: | :--- | :--- |
+| \`1.21.1\` | **NeoForge** | \`keyloom-sampler-neoforge-1.21.1-${VER}.jar\` | Zero dependencies |
+| \`1.20.1\` | **NeoForge (47.1.x)** / **Forge** | \`keyloom-sampler-forge-neoforge-1.20.1-${VER}.jar\` | Zero dependencies; auto-detects \`neoforge\` vs \`forge\` in \`manifest.loader\` |
+| \`1.21.1\` | **Fabric** | \`keyloom-sampler-fabric-1.21.1-${VER}.jar\` | Zero mandatory dependencies (install \`fabric-api\` for \`/keyloom\` commands) |
+| \`1.20.1\` | **Fabric** | \`keyloom-sampler-fabric-1.20.1-${VER}.jar\` | Zero mandatory dependencies (install \`fabric-api\` for \`/keyloom\` commands) |
+
+### Session Output & Commands
+- Logs are written locally to \`<gameDir>/keyloom/sessions/*.jsonl\` (every \`120s\` of active gameplay, on \`/keyloom flush\`, or on world exit).
+- Run \`/keyloom open\` in-game to open the sessions folder, or \`/keyloom status\` to inspect active session state.
+- Report issues via [Sampler Bug Report](https://github.com/${{ github.repository }}/issues/new?template=sampler_bug.yml).
+EOF
           TITLE="KeyLoom: Sampler v${VER}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --title "${TITLE}" --notes-file "${NOTES_FILE}"
             gh release upload "${TAG}" "${ASSETS[@]}" --clobber
           else
             PRE_FLAG=""
@@ -152,6 +173,6 @@ jobs:
             fi
             gh release create "${TAG}" "${ASSETS[@]}" \
               --title "${TITLE}" \
-              --generate-notes \
+              --notes-file "${NOTES_FILE}" \
               ${PRE_FLAG}
           fi

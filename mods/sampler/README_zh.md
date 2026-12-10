@@ -9,7 +9,7 @@
 | Minecraft | 加载器 | 产物文件名 | 前置依赖 |
 | :---: | :---: | :--- | :--- |
 | `1.21.1` | `NeoForge` | `keyloom-sampler-neoforge-1.21.1-<version>.jar` | 无需前置（已内嵌 `:shared-core`） |
-| `1.20.1` | `Forge` | `keyloom-sampler-forge-1.20.1-<version>.jar` | 无需前置（已内嵌 `:shared-core`） |
+| `1.20.1` | `Forge` / `NeoForge (47.1.x)` | `keyloom-sampler-forge-neoforge-1.20.1-<version>.jar` | 无需前置（已内嵌 `:shared-core`，运行期自动识别 `loader`） |
 | `1.21.1` | `Fabric` | `keyloom-sampler-fabric-1.21.1-<version>.jar` | 无需强制前置（装 `fabric-api` 时启用 `/keyloom` 指令） |
 | `1.20.1` | `Fabric` | `keyloom-sampler-fabric-1.20.1-<version>.jar` | 无需强制前置（装 `fabric-api` 时启用 `/keyloom` 指令） |
 
