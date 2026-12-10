@@ -28,6 +28,16 @@ Cross-pack transfer operates in three progressive tiers:
 2. **Zero-Shot Fallback Model (`fallback_model.json`)**: Lightweight supervised ML (TF-IDF / token features + default key ergonomics + loader context) exported as compact weights for unseen mods or keys lacking `en_us` localization.
 3. **Archetype Co-Occurrence & Mutual-Exclusion Matrix**: Summarizes slice co-occurrence at the functional archetype level (`COMBAT_ACTIVE`, `BUILDING_TECH`, `EXPLORATION_NAV`, `INVENTORY_GUI`, `SOCIAL_COMM`, `SYSTEM_CONFIG`, `MOVEMENT_CORE`), enabling safe context-aware sharing and radial clustering.
 
+### Regime-Conditioned Normalization (Combat vs. Production/Building)
+
+Raw trigger counts exhibit a severe cross-regime scale imbalance: combat actions (dodges, reloads, combat skills) often fire `30–100+` times per 2-minute slice, whereas core production, automation, and building hotkeys (wrenches, schematic tools, terminals) fire only `3–10` times per 2-minute slice. Comparing raw counts directly would cause combat bindings to drown out essential production bindings during training and layout solving.
+
+`KeyLoom: Analyzer Lab` resolves this without discarding V1 `slice` simplicity:
+1. **Regime Classification**: Classify/cluster active slices into regimes (`COMBAT`, `PRODUCTION_BUILD`, `EXPLORATION`, `INVENTORY_GUI`) using existing V1 signals (`maxBurst10s`, `gui / (inGame + gui)`, `holdTicks`, and `handMods`).
+2. **Within-Regime `activeHeat`**: Compute importance as a function of **within-regime percentile rank and active-slice coverage**, ensuring core production hotkeys rank on par with core combat hotkeys rather than being compressed toward zero.
+3. **Orthogonal `burstUrgency`**: Keep latency sensitivity (`burstUrgency`, driven by `maxBurst10s`) separate from importance (`activeHeat`)—combat keys reserve bare single-key triggers due to high burst urgency, whereas high-importance / lower-burst production keys remain protected in primary or ergonomic modifier/wheel/profile-shared slots instead of being relegated as low-priority config toggles.
+4. **Future V0.2 Evaluation**: Once initial real `.jsonl` sessions are analyzed, evaluate whether V0.2 `slice` records need read-only world-event scalars (`damageTakenCount`, `attackEntityCount`, `blockPlaceOrBreakCount`) if input-only clustering shows ambiguity on mixed exploration/combat slices.
+
 ### Planned Enhancements (TODO)
 
 - [ ] **Modpack Genre & Tag Ingestion (Offline-Only)**: Extract Modrinth `display_categories` and `categories` from cached `search_*.json` corpus metadata inside `analyzer-lab` (keeping [`manifest.schema.json`](../schema/manifest.schema.json) decoupled from external store tags to prevent training-serving skew). Use tags offline for: (1) weak-supervision / PMI signals to bootstrap `archetype` labels in `fallback_model.json`; (2) stratifying `optimization`/`lightweight` packs out of heavy-modpack conflict statistics; (3) Leave-One-Genre-Out offline validation splits; and (4) optional offline distillation of a zero-network `mods -> pack_archetype` classifier.

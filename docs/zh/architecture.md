@@ -28,6 +28,16 @@ KeyLoom 在架构上**将行为画像预测与物理键位分配解耦**：
 2. **零样本静态特征回退模型（`fallback_model.json`）**：针对未见过的新模组或缺少 `en_us` 译文的按键，基于 `TF-IDF` / 词法特征、作者默认键区位及加载器上下文训练轻量监督模型并导出紧凑权重。
 3. **功能原型（Archetype）共现与互斥矩阵**：在 `COMBAT_ACTIVE`、`BUILDING_TECH`、`EXPLORATION_NAV`、`INVENTORY_GUI`、`SOCIAL_COMM`、`SYSTEM_CONFIG`、`MOVEMENT_CORE` 等功能原型层级汇总时间片共现关系，支持跨模组互斥工况复用与轮盘聚类。
 
+### 工况识别与工况内归一化（消除战斗态与生产态量级偏置）
+
+不同玩法工况下的原始触发频次天然不在同一量级：战斗态按键（换弹、翻滚、法术等）在单个 `2` 分钟时间片内常达 `30–100+` 次，而机械动力、AE2、建筑/蓝图工具等生产与建造态核心按键在 `2` 分钟内通常仅触发 `3–10` 次。若直接拿绝对频次排序或训练模型，战斗键会在数值上压倒所有生产键，导致生产核心按键被误降权。
+
+`KeyLoom: Analyzer Lab` 在不破坏 V1 简洁采样契约的前提下通过以下四点解决：
+1. **时间片工况识别**：利用 V1 `slice` 已有信号（`maxBurst10s`、`gui / (inGame + gui)` 界面占比、`holdTicks` 与 `handMods`），先将活跃时间片聚类/分类为 `COMBAT`、`PRODUCTION_BUILD`、`EXPLORATION` 与 `INVENTORY_GUI` 等工况。
+2. **工况内归一化 `activeHeat`**：在主导工况切片内部分别计算按键触发频次的**工况内分位排名 + 同工况切片覆盖率**，使生产态核心按键与战斗态核心按键在“重要性”维度上处于同一权重区间。
+3. **`activeHeat` 与 `burstUrgency` 正交解耦**：重要度（`activeHeat`）与低延迟敏感度（基于 `maxBurst10s` 的 `burstUrgency`）相互独立——高突发的战斗键严格独占左手裸单键，而高重要度、低突发的生产键绝不会被当成低频配置键回收，既保留在主热键区，也可安全配合修饰键、主槽轮盘或利用 `archetypeMatrix` 互斥性在战斗/生产双 Profile 间共享物理键位。
+4. **V0.2 可选演进留口**：首批真实 `.jsonl` 会话回流验证后，若纯输入特征在“轻战斗 + 探索”混合切片中仍有歧义，再评估于 V0.2 `slice` 中补充 2–3 个只读环境计数标量（如 `damageTakenCount`、`attackEntityCount`、`blockPlaceOrBreakCount`）作为工况锚点。
+
 ### 后续待办（TODO）
 
 - [ ] **离线语料补充整合包类型与 TAG（仅限离线层）**：在 `analyzer-lab` 中直接复用已缓存的 `search_*.json` 语料元数据，透传 Modrinth `display_categories` 与 `categories`（保持与 [`manifest.schema.json`](../../schema/manifest.schema.json) 解耦，避免线上缺乏外部商店标签导致 Training-Serving Skew）。离线用途包括：① 作为 `archetype` 弱监督与 `key_id × tag` PMI 关联特征辅助训练 `fallback_model.json`；② 将 `optimization`/`lightweight` 纯优化包与重度整合包冲突统计分层去偏；③ 支持 Leave-One-Genre-Out 离线泛化验证划分；④ 离线蒸馏零网络 `mods -> pack_archetype` 轻量推断器。
