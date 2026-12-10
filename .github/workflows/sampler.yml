@@ -143,25 +143,32 @@ jobs:
           (cd "${DIST_DIR}" && sha256sum "${EXPECTED[@]}" > SHA256SUMS.txt)
           ASSETS+=("${DIST_DIR}/SHA256SUMS.txt")
           NOTES_FILE="${DIST_DIR}/RELEASE_NOTES.md"
-          cat > "${NOTES_FILE}" <<EOF
-## KeyLoom: Sampler v${VER}
-
-Client-side only, completely offline, zero keybind registration (\`RegisterKeyMappingsEvent\` unused), read-only local time-slice sampler for Minecraft keybinds.
-
-### Download Matrix
-
-| Minecraft | Loader | File | Notes |
-| :---: | :---: | :--- | :--- |
-| \`1.21.1\` | **NeoForge** | \`keyloom-sampler-neoforge-1.21.1-${VER}.jar\` | Zero dependencies |
-| \`1.20.1\` | **NeoForge (47.1.x)** / **Forge** | \`keyloom-sampler-forge-neoforge-1.20.1-${VER}.jar\` | Zero dependencies; auto-detects \`neoforge\` vs \`forge\` in \`manifest.loader\` |
-| \`1.21.1\` | **Fabric** | \`keyloom-sampler-fabric-1.21.1-${VER}.jar\` | Zero mandatory dependencies (install \`fabric-api\` for \`/keyloom\` commands) |
-| \`1.20.1\` | **Fabric** | \`keyloom-sampler-fabric-1.20.1-${VER}.jar\` | Zero mandatory dependencies (install \`fabric-api\` for \`/keyloom\` commands) |
-
-### Session Output & Commands
-- Logs are written locally to \`<gameDir>/keyloom/sessions/*.jsonl\` (every \`120s\` of active gameplay, on \`/keyloom flush\`, or on world exit).
-- Run \`/keyloom open\` in-game to open the sessions folder, or \`/keyloom status\` to inspect active session state.
-- Report issues via [Sampler Bug Report](https://github.com/${{ github.repository }}/issues/new?template=sampler_bug.yml).
-EOF
+          VER="${VER}" REPO="${{ github.repository }}" NOTES_FILE="${NOTES_FILE}" python3 - <<'PY'
+          import os
+          ver = os.environ["VER"]
+          repo = os.environ["REPO"]
+          lines = [
+              f"## KeyLoom: Sampler v{ver}",
+              "",
+              "Client-side only, completely offline, zero keybind registration (`RegisterKeyMappingsEvent` unused), read-only local time-slice sampler for Minecraft keybinds.",
+              "",
+              "### Download Matrix",
+              "",
+              "| Minecraft | Loader | File | Notes |",
+              "| :---: | :---: | :--- | :--- |",
+              f"| `1.21.1` | **NeoForge** | `keyloom-sampler-neoforge-1.21.1-{ver}.jar` | Zero dependencies |",
+              f"| `1.20.1` | **NeoForge (47.1.x)** / **Forge** | `keyloom-sampler-forge-neoforge-1.20.1-{ver}.jar` | Zero dependencies; auto-detects `neoforge` vs `forge` in `manifest.loader` |",
+              f"| `1.21.1` | **Fabric** | `keyloom-sampler-fabric-1.21.1-{ver}.jar` | Zero mandatory dependencies (install `fabric-api` for `/keyloom` commands) |",
+              f"| `1.20.1` | **Fabric** | `keyloom-sampler-fabric-1.20.1-{ver}.jar` | Zero mandatory dependencies (install `fabric-api` for `/keyloom` commands) |",
+              "",
+              "### Session Output & Commands",
+              "- Logs are written locally to `<gameDir>/keyloom/sessions/*.jsonl` (every `120s` of active gameplay, on `/keyloom flush`, or on world exit).",
+              "- Run `/keyloom open` in-game to open the sessions folder, or `/keyloom status` to inspect active session state.",
+              f"- Report issues via [Sampler Bug Report](https://github.com/{repo}/issues/new?template=sampler_bug.yml).",
+          ]
+          with open(os.environ["NOTES_FILE"], "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
           TITLE="KeyLoom: Sampler v${VER}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release edit "${TAG}" --title "${TITLE}" --notes-file "${NOTES_FILE}"
